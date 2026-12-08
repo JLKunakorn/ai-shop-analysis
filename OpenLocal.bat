@@ -4,14 +4,22 @@ title Api AI Shop analysis
 cd /d "%~dp0"
 set PYTHONIOENCODING=utf-8
 
-if exist ".venv\Scripts\python.exe" goto ready
+if exist ".venv\Scripts\python.exe" goto checkmods
 echo.
-echo   First run: installing what the program needs. This needs internet and takes a few minutes.
+echo   First run: setting up. This needs internet and takes a few minutes.
 where python >nul 2>nul
 if errorlevel 1 goto nopython
 python -m venv .venv
 if errorlevel 1 goto failed
+
+:checkmods
+rem a .venv from an install that stopped halfway has no modules: check they import, not just that the folder exists
+".venv\Scripts\python.exe" -c "import instagrapi" >nul 2>nul
+if not errorlevel 1 goto ready
+echo   Installing the modules the program needs. This needs internet and takes a few minutes.
 ".venv\Scripts\python.exe" -m pip install -r requirements.txt
+if errorlevel 1 goto failed
+".venv\Scripts\python.exe" -c "import instagrapi" >nul 2>nul
 if errorlevel 1 goto failed
 
 :ready

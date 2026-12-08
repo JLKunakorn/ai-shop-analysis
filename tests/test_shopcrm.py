@@ -241,6 +241,14 @@ def sqlite3_rows(path):
 
 
 class Static(unittest.TestCase):
+    def test_setup_files_read_on_any_windows(self):
+        # pip reads requirements.txt with the system code page on Windows: one Thai letter there stops the whole install
+        root = Path(__file__).resolve().parent.parent
+        (root / "requirements.txt").read_bytes().decode("ascii")
+        for bat in root.glob("*.bat"):
+            text = bat.read_bytes().decode("ascii")  # cmd shows non-ASCII as garbage before chcp takes effect
+            self.assertIn('-c "import instagrapi"', text)  # a half-finished install is noticed and finished
+
     def test_page_icon_and_manifest_load_without_pin(self):
         import threading
         import urllib.request
