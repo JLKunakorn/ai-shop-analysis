@@ -1,0 +1,1394 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#ffd6ea" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="icon" href="/icon.svg" />
+<link rel="apple-touch-icon" href="/icon.svg" />
+<title>Api AI Shop analysis</title>
+<style>
+/* Light jelly theme: very see-through glass, candy colors, springy motion. Light mode only. */
+:root {
+  --text:#3b2a4d; --muted:#7d6a92; --line:rgba(120,90,160,.18); --edge:rgba(255,255,255,.75);
+  --glass:rgba(255,255,255,.28); --glass-strong:rgba(255,255,255,.45);
+  --accent:#ff5fa2; --accent-2:#ff9ac8; --accent-text:#fff;
+  --mint:#4fe0a0; --sky:#5cc8ff; --lemon:#ffc94d; --grape:#b69cff; --peach:#ff9a76;
+  --shadow:0 8px 24px rgba(160,90,200,.18); --spring:cubic-bezier(.34,1.56,.64,1);
+  color-scheme:light;
+  font:15px/1.5 -apple-system,BlinkMacSystemFont,'Noto Sans Thai','Segoe UI',system-ui,sans-serif; color:var(--text);
+}
+* { box-sizing:border-box; }
+body { margin:0; min-height:100vh; padding-bottom:env(safe-area-inset-bottom); background-color:#e9f4ff;
+  background-image:radial-gradient(circle at 10% 8%,rgba(255,154,200,.55),transparent 40%),radial-gradient(circle at 92% 18%,rgba(92,200,255,.45),transparent 42%),
+    radial-gradient(circle at 20% 95%,rgba(79,224,160,.4),transparent 45%),radial-gradient(circle at 85% 90%,rgba(255,201,77,.4),transparent 40%);
+  background-attachment:fixed; }
+[hidden] { display:none !important; }
+button, input, select, textarea { font:inherit; color:inherit; }
+:focus-visible { outline:3px solid var(--accent-2); outline-offset:2px; }
+small, .muted { color:var(--muted); font-size:.85rem; }
+a { color:var(--accent); }
+.glass { background:var(--glass); backdrop-filter:blur(22px) saturate(180%); -webkit-backdrop-filter:blur(22px) saturate(180%);
+  border:1.5px solid var(--edge); box-shadow:var(--shadow), inset 0 1px 0 var(--edge); border-radius:24px; }
+button { display:inline-flex; align-items:center; justify-content:center; gap:6px; border:1.5px solid var(--edge); background:var(--glass-strong);
+  border-radius:999px; padding:8px 16px; cursor:pointer; box-shadow:0 3px 0 var(--line); transition:transform .35s var(--spring); }
+/* hover only where there is a real pointer: on a phone a tap leaves :hover stuck and the button jumps */
+@media (hover:hover) { button:hover { transform:translateY(-2px) scale(1.04); } .row:hover { transform:scale(1.02,.98) translateY(-2px); } }
+button:active { transform:translateY(1px) scale(.94); }
+button:disabled { opacity:.5; transform:none; }
+button.primary { color:var(--accent-text); font-weight:700; border-color:transparent; background:linear-gradient(180deg,var(--accent-2),var(--accent));
+  box-shadow:0 4px 0 #c7357a, inset 0 2px 0 rgba(255,255,255,.55), 0 6px 16px rgba(255,95,162,.35); }
+input, select, textarea { border:1.5px solid var(--line); border-radius:16px; padding:9px 12px; background:var(--glass-strong); width:100%; }
+textarea { resize:vertical; }
+.app { max-width:900px; margin:0 auto; padding:16px; }
+header { display:flex; align-items:center; gap:10px; margin-bottom:14px; }
+h1 { display:flex; align-items:center; gap:10px; font-size:1.35rem; margin:0; }
+h1 img { width:34px; height:34px; animation:wobble 3s var(--spring) infinite; }
+h2 { font-size:1rem; margin:0 0 8px; }
+.seg { display:flex; padding:4px; gap:2px; border-radius:999px; background:var(--glass); border:1.5px solid var(--edge); box-shadow:var(--shadow); overflow-x:auto; }
+.seg button { border:0; background:none; box-shadow:none; padding:7px 14px; white-space:nowrap; flex:1; }
+.seg button.on { background:linear-gradient(180deg,var(--accent-2),var(--accent)); color:#fff; font-weight:700; }
+.panel { padding:16px; margin-bottom:14px; display:flex; flex-direction:column; gap:10px; }
+.chips { display:flex; gap:6px; overflow-x:auto; padding:2px 2px 6px; scrollbar-width:none; }
+/* with a mouse there is no sideways swipe: show every group on two lines instead */
+@media (pointer:fine) { .chips { flex-wrap:wrap; overflow:visible; } }
+.chips::-webkit-scrollbar { display:none; }
+.chips button { white-space:nowrap; padding:6px 12px; font-size:.9rem; }
+.chips button.on { background:var(--accent); color:#fff; border-color:transparent; }
+.chips.sub { margin-top:-4px; padding-left:10px; border-left:3px solid var(--accent-2); }
+.chips.sub button { padding:4px 10px; font-size:.82rem; }
+.chips.sub button.on { background:var(--grape); }
+.chips b { font-variant-numeric:tabular-nums; }
+.list { display:flex; flex-direction:column; gap:10px; }
+/* customer rows are little jelly cubes, tinted by their group */
+.row { --jelly:var(--grape); position:relative; overflow:hidden; display:flex; gap:10px; align-items:center; justify-content:space-between; width:100%; text-align:left;
+  padding:12px 14px; border-radius:18px; border:1.5px solid var(--edge); cursor:pointer;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--jelly) 30%,transparent),color-mix(in srgb,var(--jelly) 10%,transparent));
+  box-shadow:0 6px 14px color-mix(in srgb,var(--jelly) 30%,transparent), inset 0 1.5px 0 rgba(255,255,255,.9), inset 0 -4px 0 color-mix(in srgb,var(--jelly) 28%,transparent); }
+.row:active { transform:scale(.97,1.03); }
+.row.unsorted { --jelly:#c9c9d6; } .row.not_bought { --jelly:var(--sky); } .row.interested { --jelly:var(--lemon); } .row.reserved { --jelly:var(--grape); } .row.installment { --jelly:var(--peach); }
+.row.shipping { --jelly:var(--mint); } .row.done { --jelly:var(--mint); } .row.forfeited { --jelly:#b9b9c6; } .row.after_sale { --jelly:var(--accent); }
+.av { width:42px; height:42px; flex:none; border-radius:50%; object-fit:cover; border:2px solid #fff; box-shadow:0 2px 6px rgba(0,0,0,.12);
+  display:grid; place-items:center; font-weight:800; color:#fff; background:linear-gradient(160deg,var(--grape),var(--accent)); }
+.av.big { width:48px; height:48px; }
+.who small { display:block; color:var(--muted); font-weight:400; }
+.notec { font-size:.8rem; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.plan { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:6px; }
+.plan div { padding:6px 10px; border-radius:12px; background:var(--glass-strong); border:1.5px solid var(--edge); font-size:.85rem; }
+.plan b { display:block; font-size:1rem; font-variant-numeric:tabular-nums; }
+/* chat sheet: the chat on the left, this customer's info in its own column on the right */
+.sheet .glass.chatsheet { width:min(1040px,100%); height:88vh; }
+.chatbody { flex:1; min-height:0; display:flex; position:relative; }
+.chatcol { flex:1; min-width:0; display:flex; flex-direction:column; }
+.chatcol .msgs { flex:1; min-height:0; }
+.side { width:340px; flex:none; overflow:auto; padding:12px 16px 16px; border-left:1.5px solid var(--line); display:flex; flex-direction:column; gap:10px; }
+.sideBack { display:none; align-self:flex-start; }
+#sideBtn.on { background:var(--grape); color:#fff; border-color:transparent; }
+/* phone: the info covers the chat while open, with its own way back */
+@media (max-width:720px) {
+  .side { position:absolute; inset:0; width:auto; border-left:0; z-index:3; background:#fbf7ff; }
+  .sideBack { display:inline-flex; }
+}
+.row .grow { flex:1; min-width:0; }
+.row .name { font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.badge { font-size:.75rem; font-weight:700; padding:2px 9px; border-radius:999px; background:var(--glass-strong); border:1.5px solid var(--edge); white-space:nowrap; }
+.badge.unsorted { background:transparent; color:var(--muted); border-style:dashed; } .badge.not_bought { background:var(--sky); color:#06324a; } .badge.interested { background:var(--lemon); color:#4a3300; } .badge.reserved { background:var(--grape); color:#fff; }
+.badge.installment { background:var(--peach); color:#4a1d00; } .badge.shipping, .badge.done { background:var(--mint); color:#0d3b28; }
+.badge.forfeited { background:#d6d6e0; color:#3a3a48; } .badge.after_sale { background:var(--accent); color:#fff; }
+.badge.unsure { background:var(--lemon); color:#4a3300; border-style:dashed; }
+.badge.late { background:#e5484d; color:#fff; border-color:transparent; animation:jiggle 2.4s var(--spring) infinite; }
+.bar { height:10px; border-radius:99px; background:linear-gradient(90deg,var(--grape),var(--accent),var(--lemon)); box-shadow:inset 0 2px 0 rgba(255,255,255,.5); }
+.warn { background:color-mix(in srgb,var(--peach) 22%,var(--glass-strong)); border:1.5px dashed var(--peach); border-radius:16px; padding:10px 12px; font-size:.9rem; }
+.note { white-space:pre-line; padding:8px 12px; border-radius:14px; background:var(--glass-strong); border:1.5px solid var(--edge); font-size:.9rem; }
+.flex { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+label { display:flex; flex-direction:column; gap:4px; font-size:.9rem; }
+label.check { flex-direction:row; align-items:flex-start; gap:8px; }
+label.check input { width:auto; margin-top:4px; }
+/* sheets */
+.sheet { position:fixed; inset:0; z-index:10; background:rgba(255,255,255,.15); backdrop-filter:blur(8px); display:flex; align-items:flex-end; justify-content:center; }
+.sheet .glass { width:min(640px,100%); max-height:88vh; display:flex; flex-direction:column; border-radius:28px 28px 0 0; background:rgba(255,255,255,.4); backdrop-filter:blur(28px) saturate(180%); -webkit-backdrop-filter:blur(28px) saturate(180%); animation:pop .45s var(--spring); }
+@media (min-width:700px) { .sheet { align-items:center; } .sheet .glass { border-radius:28px; } }
+.sheet header { padding:14px 16px 0; margin:0; }
+.msgs { overflow:auto; padding:12px 16px; display:flex; flex-direction:column; gap:6px; }
+.msg { max-width:80%; padding:8px 13px; border-radius:20px 20px 20px 6px; white-space:pre-wrap; overflow-wrap:anywhere;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--sky) 35%,transparent),color-mix(in srgb,var(--sky) 14%,transparent)); border:1.5px solid var(--edge); }
+.msg.new { animation:pop .35s var(--spring); } /* only a message that just arrived pops, not the whole chat on every refresh */
+.msg.slip { outline:3px dashed var(--mint); outline-offset:2px; }
+.msg .sliptag { display:inline-block; margin-top:4px; font-size:.72rem; font-weight:700; padding:1px 8px; border-radius:999px; background:var(--mint); color:#0d3b28; }
+.badge.slip { background:var(--mint); color:#0d3b28; }
+.badge.paid { background:#fff; color:#0d3b28; border-color:var(--mint); }
+.stageBoxes { border:1.5px solid var(--edge); border-radius:14px; padding:6px 10px 8px; margin:0; display:flex; flex-direction:column; gap:4px; }
+.stageBoxes legend { font-size:.85rem; padding:0 4px; }
+.stageBoxes .grp { font-size:.75rem; color:var(--muted); margin-top:4px; }
+.stageBoxes .opts { display:flex; flex-wrap:wrap; gap:4px 12px; }
+.stageBoxes label { display:flex; flex-direction:row; align-items:center; gap:5px; font-size:.9rem; cursor:pointer; }
+.stageBoxes input { width:auto; margin:0; }
+.owe { font-weight:800; color:#b3261e; }
+/* money: slips as cards with their picture, sorted into folders per receiver */
+.folders button.todo { background:color-mix(in srgb,var(--peach) 45%,var(--glass-strong)); font-weight:700; }
+.folders button.todo.on { background:#e5484d; color:#fff; }
+.slipgrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr)); gap:10px; }
+@media (max-width:720px) { .slipgrid { grid-template-columns:minmax(0,1fr); } }
+.slipcard { min-width:0; }
+.slipcard { display:flex; gap:12px; padding:10px; border-radius:18px; background:var(--glass-strong); border:1.5px solid var(--edge); align-items:flex-start; }
+.slipcard.warn { border-color:var(--peach); background:color-mix(in srgb,var(--peach) 14%,var(--glass-strong)); }
+.slipcard.mute { opacity:.65; }
+.slipcard.ok { border-color:var(--mint); }
+.slipimg { width:74px; height:128px; flex:none; object-fit:cover; object-position:top; border-radius:12px; border:1.5px solid var(--edge); cursor:zoom-in; background:#fff; }
+.slipimg.none { display:grid; place-items:center; font-size:.7rem; color:var(--muted); cursor:default; }
+.slipbody { flex:1; min-width:0; display:flex; flex-direction:column; gap:4px; }
+.slipbody .who { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.slipbody .amt { font-size:1.1rem; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.slipbody button { padding:4px 12px; font-size:.82rem; }
+.ref { font-family:ui-monospace,Consolas,monospace; font-size:.76rem; color:var(--muted); overflow-wrap:anywhere; }
+.badge.st.ok { background:var(--mint); color:#0d3b28; } .badge.st.warn { background:var(--peach); color:#4a1d00; } .badge.st.mute { background:#d6d6e0; color:#3a3a48; }
+.checkform { margin-top:4px; padding:8px; border-radius:14px; background:rgba(255,255,255,.6); border:1.5px dashed var(--peach); }
+.checkform select { width:auto; flex:1; min-width:140px; }
+/* an enlarged slip: big enough to read, never the whole screen; tap anywhere or ✕ to close */
+.lightbox { position:fixed; inset:0; z-index:30; background:rgba(20,10,30,.72); display:flex; align-items:center; justify-content:center; cursor:zoom-out; padding:16px; }
+.lightbox figure { margin:0; position:relative; display:flex; flex-direction:column; align-items:center; gap:8px; }
+.lightbox img { display:block; width:auto; height:auto; max-width:min(92vw,520px); max-height:82vh; border-radius:14px; box-shadow:0 12px 40px rgba(0,0,0,.45); background:#fff; }
+.lightbox .x { position:absolute; top:-12px; right:-12px; width:36px; height:36px; padding:0; border-radius:50%; background:#fff; color:#3b2a4d; font-size:1.1rem; }
+.lightbox small { color:#fff; opacity:.85; }
+.breakrow { display:flex; flex-direction:column; align-items:stretch; gap:4px; width:100%; text-align:left; border-radius:16px; padding:8px 12px; box-shadow:none; }
+.breakrow .bar { height:8px; }
+#appName { cursor:text; border-radius:10px; }
+@media (max-width:500px) { h1 { font-size:1.05rem; } h1 img { width:28px; height:28px; } #igBtn { padding:6px 10px; font-size:.85rem; } }
+#appName:focus { outline:2px dashed var(--accent-2); outline-offset:3px; }
+.msg.shop { align-self:flex-end; color:#fff; border-radius:20px 20px 6px 20px; background:linear-gradient(180deg,var(--accent-2),var(--accent)); border-color:transparent; }
+.msg small { display:block; font-size:.7rem; opacity:.75; }
+.msg.shop small, .msg.shop a { color:#fff; }
+.msg.sending { opacity:.6; }
+.msg.failed { background:#e5484d; cursor:pointer; }
+.pw { position:relative; display:block; }
+.consent { margin:0; padding-left:20px; display:flex; flex-direction:column; gap:8px; font-size:.92rem; }
+.prose { white-space:pre-wrap; overflow-wrap:anywhere; padding:12px 14px; border-radius:16px; background:var(--glass-strong); border:1.5px solid var(--edge); max-height:260px; overflow:auto; font-size:.88rem; line-height:1.6; }
+.pw input { padding-right:48px; }
+.eye { position:absolute; right:6px; top:50%; transform:translateY(-50%); width:36px; height:36px; padding:0; border:0; background:none; box-shadow:none; color:var(--muted); }
+.eye:hover, .eye:active { transform:translateY(-50%) scale(1.1); color:var(--accent); }
+.eye svg { width:22px; height:22px; }
+.preview { font-size:.88rem; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.row.unread .name, .row.unread .preview { font-weight:800; color:var(--text); }
+.row.unread .name::after { content:''; display:inline-block; width:9px; height:9px; margin-left:6px; border-radius:50%; background:var(--accent); vertical-align:middle; }
+.live { font-size:.8rem; font-weight:700; color:#0d7a4f; animation:blink 2s infinite; }
+@keyframes blink { 50% { opacity:.4; } }
+.toast { position:fixed; z-index:20; left:50%; bottom:20px; transform:translateX(-50%); width:min(420px,92%); text-align:left; display:block;
+  padding:12px 16px; border-radius:20px; background:rgba(255,255,255,.85); backdrop-filter:blur(20px); border:1.5px solid var(--edge); box-shadow:var(--shadow); animation:pop .4s var(--spring); }
+.toast div { color:var(--muted); font-size:.9rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.reply { display:flex; flex-direction:column; gap:8px; padding:10px 16px 16px; border-top:1.5px solid var(--line); }
+#igBtn.on { background:var(--mint); color:#0d3b28; border-color:transparent; }
+.center { min-height:80vh; display:grid; place-items:center; }
+.login { width:min(340px,100%); padding:24px; text-align:center; }
+.login input { text-align:center; font-size:1.6rem; letter-spacing:.4em; margin:12px 0; }
+@keyframes pop { 0% { transform:scale(.88); opacity:0; } 100% { transform:scale(1); opacity:1; } }
+@keyframes jiggle { 0%,80%,100% { transform:scale(1); } 85% { transform:scale(1.08,.92); } 90% { transform:scale(.95,1.05); } 95% { transform:scale(1.03,.97); } }
+@keyframes wobble { 0%,85%,100% { transform:rotate(0); } 90% { transform:rotate(-12deg) scale(1.1); } 95% { transform:rotate(10deg); } }
+@media (prefers-reduced-motion: reduce) { *, *::before { animation:none !important; transition:none !important; } }
+</style>
+</head>
+<body>
+<div class="center" id="login" hidden>
+  <form class="glass login" id="loginForm">
+    <img src="/icon.svg" width="48" height="48" alt="" />
+    <h1 style="justify-content:center" id="loginName">Api AI Shop analysis</h1>
+    <small>ใส่ PIN ที่แสดงในหน้าต่างคำสั่งบนคอมร้าน</small>
+    <input id="pin" inputmode="numeric" autocomplete="one-time-code" maxlength="12" aria-label="PIN" required />
+    <button class="primary" style="width:100%">เข้าใช้</button>
+    <p class="muted" id="loginMsg"></p>
+  </form>
+</div>
+
+<div class="app" id="app" hidden>
+  <header>
+    <h1 style="flex:1;min-width:0"><img src="/icon.svg" alt="" /> <span id="appName" contenteditable="plaintext-only" spellcheck="false" title="แตะเพื่อเปลี่ยนชื่อ" role="textbox" aria-label="ชื่อโปรแกรม แตะเพื่อเปลี่ยน">Api AI Shop analysis</span></h1>
+    <span class="live" id="liveDot" hidden title="อัปเดตแชทอัตโนมัติ">● สด</span>
+    <button id="igBtn">เชื่อม IG</button>
+  </header>
+  <nav class="seg" style="margin-bottom:12px" aria-label="หน้า">
+    <button data-tab="customers" class="on">แชทลูกค้า</button>
+    <button data-tab="money">การเงิน</button>
+    <button data-tab="data">ข้อมูล</button>
+  </nav>
+
+  <section data-page="customers">
+    <div class="glass panel">
+      <div class="chips" id="chips" aria-label="กลุ่ม"></div>
+      <div class="chips sub" id="subChips" aria-label="หมวดในกลุ่ม" hidden></div>
+      <div class="flex">
+        <input id="search" type="search" placeholder="ค้นชื่อ @IG สินค้า หรือลักษณะลูกค้า" aria-label="ค้นหา" style="flex:1;min-width:160px" />
+        <select id="extraSel" aria-label="ตัวกรองเพิ่ม" style="width:auto;flex:none">
+          <option value="">ตัวกรอง: ทุกคน</option><option value="slips">มีสลิปโอน</option><option value="installment">ถามเรื่องผ่อน</option><option value="owing">ยังมียอดค้าง (ทุกหมวด)</option>
+        </select>
+        <button id="aiBtn" title="ส่งรายชื่อที่แสดงอยู่ให้ AI จัดหมวดและเขียนลักษณะลูกค้า">ให้ AI จัดประเภท</button>
+      </div>
+      <p class="note" id="aiMsg" hidden></p>
+      <div class="list" id="customers"></div>
+    </div>
+  </section>
+
+  <section data-page="money" hidden>
+    <!-- money: only from payment slips customers sent (read by OCR) and installment totals the shop typed -->
+    <div class="glass panel">
+      <div class="flex">
+        <h2 style="flex:1;margin:0;white-space:nowrap">เงินที่ลูกค้าโอนเข้า</h2>
+        <select id="slipYear" aria-label="ปี" style="width:auto"><option value="">ทุกปี</option></select>
+        <button class="primary" id="slipBtn">ดูยอด</button>
+        <a id="slipCsv" href="/slips.csv"><button type="button">CSV (Excel)</button></a>
+      </div>
+      <small>นับจากสลิปที่ลูกค้าส่งในแชท (อ่านด้วย OCR) และยอดผ่อนที่ร้านพิมพ์ · เป็นยอดเงินเข้า ไม่ใช่กำไร ยังไม่หักเงินที่ร้านโอนคืน</small>
+      <div class="plan" id="slipSum" hidden></div>
+    </div>
+
+    <div class="glass panel" id="moneyBreak" hidden>
+      <div class="seg" style="box-shadow:none" role="tablist" aria-label="แยกยอดตาม">
+        <button type="button" class="on" data-break="by_receiver">ผู้รับเงิน</button>
+        <button type="button" data-break="by_month">รายเดือน</button>
+        <button type="button" data-break="by_group">หมวดลูกค้า</button>
+      </div>
+      <div class="list" id="breakList"></div>
+    </div>
+
+    <div class="glass panel" id="moneyList" hidden>
+      <div class="flex">
+        <h2 style="flex:1;margin:0">สลิปแยกตามผู้รับ</h2>
+        <select id="fMonth" aria-label="เดือน" style="width:auto"></select>
+      </div>
+      <div class="chips folders" id="folders" aria-label="แฟ้มสลิป"></div>
+      <small id="listInfo"></small>
+      <div class="slipgrid" id="slipList"></div>
+      <button type="button" id="moreSlips" hidden>แสดงเพิ่ม</button>
+    </div>
+
+    <div class="glass panel">
+      <h2>ผู้รับเงินของร้าน</h2>
+      <small>ชื่อเล่นของแต่ละคน และคำที่อยู่บนสลิปของคนนั้น เช่น ชื่อจริงตามบัญชี (สะกดผิดแบบที่ OCR อ่านก็ใส่ได้) หรือเลขบัญชี 4 ตัวท้าย คั่นด้วย ,</small>
+      <div class="list" id="recvList"></div>
+      <div class="flex"><button type="button" id="recvAdd">＋ เพิ่มคน</button><span style="flex:1"></span><button type="button" class="primary" id="recvSave">บันทึกผู้รับเงิน</button></div>
+      <p class="note" id="recvMsg" hidden></p>
+    </div>
+
+    <div class="glass panel">
+      <h2>รูปที่ลูกค้าส่ง + อ่านสลิป</h2>
+      <small>ดึงรูปที่ลูกค้าส่งในแชทมาเก็บในคอมนี้ (โฟลเดอร์ media ห้ามแชร์: สลิปมีชื่อและเลขบัญชี) แล้วให้ OCR อ่านว่ารูปไหนเป็นสลิป ยอดเท่าไหร่ วันที่ และผู้รับ
+        ดึงซ้ำได้ตลอด ระบบดึงเฉพาะรูปใหม่ หยุดเองถ้า IG เตือน</small>
+      <div class="flex">
+        <button class="primary" id="picsBtn">ดึงรูปใหม่</button>
+        <button id="picsStop" hidden>หยุด</button>
+        <button id="readBtn">อ่านสลิป (OCR)</button>
+      </div>
+      <p class="note" id="picsMsg" hidden></p>
+      <p class="note" id="readMsg" hidden></p>
+    </div>
+  </section>
+
+  <section data-page="data" hidden>
+    <div class="glass panel">
+      <h2>ประเภทร้าน</h2>
+      <small>บอกโปรแกรมว่าร้านขายอะไร AI จะใช้จัดหมวดลูกค้าให้ตรงกับธุรกิจ (และเปลี่ยนชื่อหมวดบางอัน เช่น ร้านเติมเกมไม่มี "กำลังส่ง")</small>
+      <div class="flex">
+        <label>ประเภท<select id="shopType" style="width:auto"></select></label>
+        <label style="flex:1">อธิบายร้านสั้นๆ (ไม่บังคับ)<input id="shopAbout" maxlength="200" placeholder="เช่น ขายเสื้อยืดสกรีนลาย / เติม ROV และ Free Fire" /></label>
+        <button type="button" id="shopSave" style="align-self:flex-end">บันทึก</button>
+      </div>
+      <p class="note" id="shopMsg" hidden></p>
+    </div>
+
+    <div class="glass panel">
+      <h2>AI ตรวจแชทอัตโนมัติ</h2>
+      <small>วันละครั้งตอนเปิดโปรแกรมไว้ AI อ่านเฉพาะแชทที่ลูกค้าพิมพ์มาใหม่ แล้วจัดหมวด + เขียนลักษณะลูกค้า ไม่มีแชทใหม่ = ไม่ใช้โควตา
+        · ลองทีละเจ้าตามลำดับ เจ้าไหนโควตาหมดหรือใช้ไม่ได้ จะไปเจ้าถัดไปเอง · ไม่ทับหมวดที่ร้านตั้งเอง · ส่งข้อความหาลูกค้าไม่ได้
+        · ไม่ส่งชื่อลูกค้า และตัดเบอร์โทร ที่อยู่ เลขบัญชีออกก่อนส่งทุกเจ้า · คีย์เก็บในเครื่องนี้เท่านั้น</small>
+      <div class="flex"><button class="primary" id="aiRunBtn">ให้ AI ตรวจตอนนี้</button><span id="aiAutoInfo"></span></div>
+      <p class="note" id="aiAutoMsg" hidden></p>
+      <b style="margin-top:6px">ฟรี (ใช้ก่อน)</b>
+      <div class="list" id="aiFree"></div>
+      <b style="margin-top:6px">เสียเงิน (ไม่บังคับ ใส่ไว้ต่อท้ายเมื่อของฟรีหมด)</b>
+      <div class="list" id="aiPaid"></div>
+      <div class="flex"><button class="primary" id="aiSave">บันทึกการตั้งค่า AI</button></div>
+    </div>
+
+    <div class="glass panel">
+      <h2>1. นำเข้าไฟล์จาก IG (ปลอดภัย)</h2>
+      <small>แอป IG → ศูนย์บัญชี → ข้อมูลและสิทธิ์ของคุณ → ดาวน์โหลดข้อมูลของคุณ → เลือก "ข้อความ" รูปแบบ JSON ช่วง "ตลอดเวลา" ไม่เอารูป แล้วเลือกไฟล์ .zip ที่ได้</small>
+      <input type="file" id="zip" accept=".zip,application/zip" aria-label="ไฟล์ zip จาก IG" />
+      <p class="note" id="importMsg" hidden></p>
+    </div>
+
+    <div class="glass panel">
+      <h2>2. ดึงแชทล่าสุดจาก IG</h2>
+      <small>ต้องเชื่อม IG ก่อน (ปุ่มขวาบน) ดึงแชท 100 ห้องล่าสุด (ห้องละ 20 ข้อความ) ปกติไม่ถึงนาที</small>
+      <button class="primary" id="fetchBtn">ดึงแชทล่าสุด</button>
+      <p class="note" id="fetchMsg" hidden></p>
+    </div>
+
+    <div class="glass panel">
+      <h2>3. ทยอยดึงทุกแชท</h2>
+      <small>ดึงรายชื่อแชททั้งหมด รวมคำขอข้อความ (อ่านอย่างเดียว ไม่กดยอมรับให้) แล้วอ่านประวัติแชทที่มีการผ่อนทั้งหมดเพื่อหายอดคงเหลือและสลิป
+        ดึงทุกข้อความของทุกแชทจนถึงข้อความแรก เพื่อให้ AI อ่านทั้งแชทก่อนจัดหมวด ห่างกันครั้งละ 10-20 วินาที แชทยาวใช้หลายครั้ง
+        ปิดแล้วเปิดใหม่จะทำต่อจากเดิม ดึงรอบใหม่จะดึงเฉพาะส่วนที่ยังขาด หยุดเองเมื่อ IG ตอบผิดปกติ
+        ข้อความเก็บไว้ในเครื่องนี้ชั่วคราว ลบได้ด้วยปุ่มด้านล่าง</small>
+      <div class="flex">
+        <button class="primary" id="crawlBtn">เริ่มดึงทุกแชท</button>
+        <button id="crawlStop" hidden>หยุด</button>
+        <button id="crawlRestart" title="อ่านรายชื่อแชทใหม่ตั้งแต่หน้าแรก">อ่านรายชื่อแชทใหม่</button>
+        <button id="clearChats" title="เหลือแค่ 20 ข้อความล่าสุดของแต่ละแชท">ลบแชทที่เก็บไว้</button>
+      </div>
+      <p class="note" id="crawlMsg" hidden></p>
+    </div>
+
+    <div class="glass panel">
+      <h2>4. ส่งออกและใช้บนมือถือ</h2>
+      <a href="/customers.csv"><button type="button">ดาวน์โหลดรายชื่อลูกค้า (CSV เปิดใน Excel)</button></a>
+      <small>เปิดบนมือถือ (Wi-Fi เดียวกับคอม): <b id="phoneUrl"></b> แล้วกด "เพิ่มลงหน้าจอโฮม" ให้เหมือนแอป</small>
+    </div>
+  </section>
+</div>
+
+<button class="toast" id="toast" hidden></button>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="glass chatsheet" role="dialog" aria-modal="true" aria-labelledby="sheetName">
+    <header class="flex">
+      <span id="sheetAv"></span>
+      <b id="sheetName" class="who" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></b>
+      <button id="sideBtn" aria-expanded="true" aria-controls="side">ข้อมูล</button>
+      <button id="sheetClose" aria-label="ปิด">ปิด</button>
+    </header>
+    <!-- chat on the left, this customer's info beside it; on a phone the info covers the chat until "กลับไปแชท" -->
+    <div class="chatbody">
+      <div class="chatcol">
+        <div class="flex" style="padding:8px 16px 0;flex-wrap:nowrap">
+          <small id="chatInfo" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></small>
+          <button type="button" id="toFirst" title="ข้ามไปข้อความแรก" style="padding:4px 10px;font-size:.8rem;white-space:nowrap">⤒ แรก</button>
+          <button type="button" id="toLast" title="ข้ามไปข้อความล่าสุด" style="padding:4px 10px;font-size:.8rem;white-space:nowrap">⤓ ล่าสุด</button>
+        </div>
+        <div class="msgs" id="msgs"></div>
+        <form id="replyForm" class="reply" hidden>
+          <textarea id="replyText" rows="2" maxlength="1000" placeholder="พิมพ์ตอบลูกค้า" aria-label="ข้อความตอบกลับ" required></textarea>
+          <div class="flex">
+            <button type="button" id="refreshBtn">รีเฟรชแชท</button>
+            <span style="flex:1"></span>
+            <button class="primary" id="sendBtn">ส่ง</button>
+          </div>
+        </form>
+        <small id="replyNote" class="reply" hidden></small>
+      </div>
+      <aside class="side" id="side" aria-label="ข้อมูลลูกค้า">
+        <button type="button" id="sideBack" class="sideBack">← กลับไปแชท</button>
+        <fieldset class="stageBoxes" id="stageBoxes"><legend>หมวดของลูกค้าคนนี้ (ติ๊กได้หลายหมวด)</legend><div id="stageOpts"></div>
+          <button type="button" id="stageAuto" style="align-self:flex-start;margin-top:4px">ล้าง ให้ AI จัด</button></fieldset>
+        <small id="setBy"></small>
+        <label>ลักษณะลูกค้า (AI หรือร้านเขียน)
+          <textarea id="noteText" rows="2" maxlength="300" placeholder="เช่น ตอบช้า จ่ายตรง ชอบของสีพาสเทล"></textarea>
+        </label>
+        <button type="button" id="noteSave" style="align-self:flex-end">บันทึกลักษณะลูกค้า</button>
+        <div id="planBox" class="list" hidden>
+          <b>ผ่อน <span id="planItem"></span></b>
+          <div class="plan" id="planGrid"></div>
+          <div class="flex">
+            <label>จ่ายทุก<select id="planEvery"><option value="day">วัน</option><option value="week">อาทิตย์</option><option value="month">เดือน</option></select></label>
+            <label>ขั้นต่ำต่อครั้ง (บาท)<input id="planMin" inputmode="numeric" style="width:110px" /></label>
+            <button type="button" id="planSave" style="align-self:flex-end">บันทึกเงื่อนไข</button>
+          </div>
+          <div class="flex" id="balRow">
+            <label>ตั้งยอดคงเหลือ (บาท)<input id="balInput" inputmode="numeric" style="width:110px" /></label>
+            <label id="balPriceLabel">ราคา (ถ้าไม่มีการ์ด)<input id="balPrice" inputmode="numeric" style="width:110px" /></label>
+            <button type="button" id="balSave" style="align-self:flex-end">บันทึกยอด</button>
+            <button type="button" id="balClear" style="align-self:flex-end" hidden>กลับไปใช้ยอดจากการ์ด</button>
+          </div>
+          <small id="balNote"></small>
+          <small id="planPays"></small>
+          <button type="button" class="primary" id="draftBtn" hidden>ใส่ข้อความเตือนในช่องพิมพ์ (ตรวจก่อนกดส่ง)</button>
+        </div>
+      </aside>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="stageSheet" hidden>
+  <div class="glass" role="dialog" aria-modal="true" aria-labelledby="stageTitle">
+    <header class="flex">
+      <b id="stageTitle" style="flex:1">หมวดของร้าน</b>
+      <button type="button" data-close="stageSheet">ปิด</button>
+    </header>
+    <div class="list" style="padding:12px 16px 16px; overflow:auto">
+      <form id="stageForm" class="list">
+        <label>ชื่อหมวดใหม่<input id="newStageName" maxlength="40" required placeholder="เช่น ลูกค้าประจำ, รอของเข้า, ขายส่ง" /></label>
+        <label>แสดงตรงไหน<select id="newStageGroup"></select></label>
+        <button class="primary">เพิ่มหมวด</button>
+      </form>
+      <p class="note" id="stageMsg" hidden></p>
+      <b>หมวดที่ร้านเพิ่มไว้</b>
+      <div class="list" id="stageList"></div>
+      <small>หมวดที่มากับโปรแกรม (สนใจ ผ่อน ซื้อแล้ว ฯลฯ) ลบไม่ได้ เพราะระบบผ่อนและ AI ใช้อยู่ · ลบหมวดของร้านแล้ว ลูกค้าในหมวดนั้นจะกลับเป็น "ยังไม่ได้วิเคราะห์"</small>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="consentSheet" hidden>
+  <div class="glass" role="dialog" aria-modal="true" aria-labelledby="consentTitle">
+    <header class="flex">
+      <b id="consentTitle" style="flex:1">เชื่อม Instagram กับโปรแกรมนี้?</b>
+      <button type="button" data-close="consentSheet">ยกเลิก</button>
+    </header>
+    <form id="consentForm" class="list" style="padding:12px 16px 16px; overflow:auto">
+      <ul class="consent">
+        <li><b>เชื่อมด้วยคุกกี้ sessionid</b> จากเบราว์เซอร์ที่คุณล็อกอิน Instagram ไว้ โปรแกรมไม่ขอและไม่รู้รหัสผ่านของคุณ</li>
+        <li><b>คุกกี้เก็บไว้ในไฟล์ session.json บนคอมนี้เท่านั้น</b> ไม่ส่งไปที่ไหน ลบได้ทุกเมื่อด้วยปุ่ม "ตัดการเชื่อมและลบเซสชัน"</li>
+        <li><b>สิ่งที่โปรแกรมทำได้:</b> อ่านแชท โพสต์ และคอมเมนต์ ส่งข้อความที่คุณพิมพ์ และโพสต์รูปที่คุณเลือก เฉพาะเมื่อคุณกดเท่านั้น ไม่ส่งอะไรเองอัตโนมัติ</li>
+        <li><b>ความเสี่ยง:</b> การเชื่อมนี้ไม่ใช่ API ทางการ ขัดกับข้อกำหนดของ Instagram บัญชีอาจถูกขอยืนยัน จำกัด หรือปิด โปรแกรมนี้ไม่ใช่บริการของ Instagram หรือ Meta</li>
+      </ul>
+      <details id="termsBox">
+        <summary>อ่านข้อตกลงการใช้งานฉบับเต็ม</summary>
+        <div class="prose" id="termsText">กำลังโหลด…</div>
+      </details>
+      <label class="check"><input type="checkbox" id="consentCheck" required /> ฉันอ่านและยอมรับข้อตกลงการใช้งาน และจะใช้กับบัญชีของตัวเองเท่านั้น</label>
+      <div class="flex">
+        <button type="button" data-close="consentSheet">ไม่เชื่อม</button>
+        <span style="flex:1"></span>
+        <button class="primary">ยืนยัน ไปขั้นวางคุกกี้</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="sheet" id="igSheet" hidden>
+  <div class="glass" role="dialog" aria-modal="true" aria-labelledby="igTitle">
+    <header class="flex">
+      <b id="igTitle" style="flex:1">เชื่อม Instagram</b>
+      <button type="button" data-close="igSheet">ปิด</button>
+    </header>
+    <div class="list" style="padding:12px 16px 16px; overflow:auto">
+      <div id="igOn" class="list" hidden>
+        <p class="note">เชื่อมอยู่กับ <b id="igName"></b></p>
+        <div class="flex">
+          <button type="button" id="igOff">ตัดการเชื่อม</button>
+          <button type="button" id="igForget">ตัดการเชื่อมและลบเซสชัน</button>
+        </div>
+      </div>
+      <form id="igForm" class="list">
+        <ol class="consent">
+          <li>เปิด <a href="https://www.instagram.com/" target="_blank" rel="noreferrer">instagram.com</a> ใน Chrome หรือ Edge แล้วล็อกอินบัญชีร้าน (ถ้าล็อกอินไว้แล้วข้ามได้)</li>
+          <li>กด <b>F12</b> → แท็บ <b>Application</b> → <b>Cookies</b> → <b>https://www.instagram.com</b></li>
+          <li>หาแถวชื่อ <b>sessionid</b> ดับเบิลคลิกช่อง <b>Value</b> แล้วกด Ctrl+C</li>
+          <li>วางในช่องด้านล่าง แล้วกด <b>เชื่อม IG</b></li>
+        </ol>
+        <div class="warn"><b>คุกกี้ sessionid คือกุญแจเข้าบัญชี</b> ใครได้ไปเข้าบัญชีคุณได้โดยไม่ต้องใช้รหัสผ่าน ห้ามส่งให้ใครหรือแปะในแชท ถ้ากดออกจากระบบ IG ในเบราว์เซอร์ คุกกี้นี้จะใช้ไม่ได้ ต้องวางใหม่</div>
+        <label>คุกกี้ sessionid
+          <span class="pw"><input id="igSession" type="password" autocomplete="off" spellcheck="false" required placeholder="12345678%3A..." /><button type="button" class="eye" data-eye="igSession" aria-label="แสดง" aria-pressed="false"></button></span>
+        </label>
+        <button class="primary" id="igConnectBtn">เชื่อม IG</button>
+      </form>
+      <p class="note" id="igMsg" hidden></p>
+    </div>
+  </div>
+</div>
+
+<script>
+// All customer text is rendered with textContent, never innerHTML, so chat messages can't inject markup.
+const $ = (id) => document.getElementById(id)
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter((k) => k !== '' && k != null && k !== false)); return e }
+let summary = null, people = [], filter = 'all', openId = null
+// Read/unread is kept per device: the time of the last message seen in each chat.
+const seen = JSON.parse(localStorage.getItem('seen') || '{}')
+const isUnread = (p) => !p.preview_from_shop && new Date(p.last) > new Date(seen[p.id] || 0)
+const markSeen = (p) => { seen[p.id] = p.last; localStorage.setItem('seen', JSON.stringify(seen)) }
+function ago(t) {
+  const m = Math.round((Date.now() - new Date(t)) / 60000)
+  if (m < 1) return 'เมื่อกี้'
+  if (m < 60) return `${m} นาที`
+  if (m < 1440) return `${Math.round(m / 60)} ชม.`
+  return new Date(t).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })
+}
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, opts)
+  if (res.status === 401) { show(false); throw new Error('login') }
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(data.error || `ผิดพลาด ${res.status}`)
+  return data
+}
+const post = (path, body) => api(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+
+function show(authed) { $('login').hidden = authed; $('app').hidden = !authed }
+
+$('loginForm').onsubmit = async (e) => {
+  e.preventDefault()
+  try { await post('/api/login', { pin: $('pin').value.trim() }); show(true); load() }
+  catch (err) { $('loginMsg').textContent = err.message }
+}
+
+document.querySelectorAll('[data-tab]').forEach((b) => b.onclick = () => {
+  document.querySelectorAll('[data-tab]').forEach((x) => x.classList.toggle('on', x === b))
+  document.querySelectorAll('[data-page]').forEach((p) => p.hidden = p.dataset.page !== b.dataset.tab)
+})
+
+// The last list is kept on this device, so the page shows at once and then only asks what changed.
+const CACHE = 'listCache2' // new name when the shape changes, so an old copy is never drawn
+localStorage.removeItem('listCache')
+let listV = ''
+function fromCache() {
+  try {
+    const c = JSON.parse(localStorage.getItem(CACHE) || 'null')
+    if (!c || !c.summary || !c.people) return false
+    summary = c.summary; people = c.people; listV = c.v || ''
+    renderAll()
+    return true
+  } catch { return false }
+}
+function saveCache() { try { localStorage.setItem(CACHE, JSON.stringify({ v: listV, summary, people })) } catch { /* storage full: the page still works */ } }
+
+async function load() {
+  const [s, c] = await Promise.all([api('/api/summary'), api(`/api/customers?v=${encodeURIComponent(listV)}`)])
+  summary = s
+  if (!c.same) { people = c.people; listV = c.v }
+  renderAll()
+  saveCache()
+}
+function renderAll() {
+  renderName(); renderChips(); renderCustomers(); renderIg()
+  const unread = people.filter(isUnread).length
+  document.title = unread ? `(${unread}) ${summary.name}` : summary.name
+  $('phoneUrl').textContent = summary.phone_url
+  // the chat's stage checkboxes, grouped; built again only when the stages change
+  const sig = JSON.stringify(summary.stages)
+  if ($('stageOpts').dataset.sig !== sig) {
+    const box = ([k, s]) => el('label', {}, el('input', { type: 'checkbox', value: k }), s.label)
+    const opts = (g) => Object.entries(summary.stages).filter(([k]) => k !== 'unsorted' && groupOf(k) === g).map(box)
+    const own = Object.entries(summary.stages).filter(([, s]) => s.custom && !s.group).map(box)
+    const part = (label, list) => list.length ? [el('div', { className: 'grp', textContent: label }), el('div', { className: 'opts' }, ...list)] : []
+    $('stageOpts').replaceChildren(...Object.entries(summary.groups).flatMap(([g, label]) => part(label, opts(g))), ...part('หมวดของร้าน', own))
+    $('stageOpts').dataset.sig = sig
+    const p = people.find((x) => x.id === openId)
+    if (p) showStage(p)
+  }
+}
+
+// ---- program name: tap it to change; saved on the computer so every device shows the same ----
+function renderName() {
+  if (document.activeElement !== $('appName')) $('appName').textContent = summary.name
+  $('loginName').textContent = summary.name
+}
+$('appName').onkeydown = (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); $('appName').blur() }
+  if (e.key === 'Escape') { $('appName').textContent = summary.name; $('appName').blur() }
+}
+$('appName').onblur = async () => {
+  const name = $('appName').textContent.replace(/\s+/g, ' ').trim()
+  if (name === summary.name) return
+  try { summary.name = (await post('/api/name', { name })).name; renderAll(); saveCache() }
+  catch { $('appName').textContent = summary.name }
+}
+
+// ---- groups: the top row holds a few groups; the stages of the chosen group show on a second row ----
+// Only the page groups them: each customer keeps their own stage. "มีสลิป" and "ถามเรื่องผ่อน" are a filter on top.
+let sub = '', extra = ''
+const groupOf = (stage) => stage === 'unsorted' ? 'review' : ((summary.stages[stage] || {}).group || stage) // a shop stage with no group is its own group
+const countOf = (stage) => summary.counts[stage] || 0
+const stagesOf = (p) => [p.stage, ...(p.extra || [])]
+const PAID = 'r:' // top chips for the shop's receivers: customers whose slips went to that person
+const short = (name) => name.split(' ')[0]
+const stageName = (stage) => (summary.stages[stage] || { label: stage }).label
+function topChips() {
+  const own = Object.entries(summary.stages).filter(([, s]) => s.custom && !s.group).map(([k, s]) => [k, s.label, countOf(k)])
+  const inGroup = (g) => people.filter((p) => stagesOf(p).some((k) => groupOf(k) === g)).length // a customer in two stages of a group counts once
+  const paid = Object.entries(summary.paid_to || {}).sort((a, b) => b[1] - a[1]).map(([n, c]) => [PAID + n, '💰 ' + short(n), c])
+  return [['all', 'ทั้งหมด', summary.total], ['review', 'ต้องตรวจ', countOf('unsorted') + summary.unsure],
+    ...Object.entries(summary.groups).map(([g, label]) => [g, label, inGroup(g)]), ...own, ...paid]
+}
+function subChips() {
+  if (filter === 'review') return [['', 'ทั้งหมด'], ['unsorted', 'ยังไม่ได้วิเคราะห์', countOf('unsorted')], ['unsure', 'AI ไม่แน่ใจ', summary.unsure]]
+  if (!summary.groups[filter]) return []
+  const list = Object.entries(summary.stages).filter(([k]) => groupOf(k) === filter)
+    .map(([k, s]) => [k, s.label, countOf(k), s.custom]).filter(([k, , n, custom]) => n || custom || k === sub) // empty built-in stages stay out of the way
+  const late = filter === 'installment' ? [['overdue', 'เลยกำหนด', summary.overdue], ['chased', 'ตามแล้ว', summary.chased]].filter(([k, , n]) => n || k === sub) : []
+  return list.length + late.length > 1 ? [['', 'ทั้งหมด'], ...list, ...late] : []
+}
+const chipEls = new Map()
+function chip(key, label, n, on, pick) {
+  let b = chipEls.get(key)
+  if (!b) { b = el('button', { type: 'button' }, el('span'), el('b')); chipEls.set(key, b) }
+  b.onclick = pick
+  b.firstChild.textContent = n == null ? label : `${label} `
+  b.lastChild.textContent = n ?? ''
+  b.className = on ? 'on' : ''
+  return b
+}
+function setRow(box, nodes) { if (box.children.length !== nodes.length || nodes.some((n, i) => box.children[i] !== n)) box.replaceChildren(...nodes) } // keeps the sideways scroll
+function renderChips() {
+  const top = topChips()
+  if (!top.some(([k]) => k === filter)) { filter = 'all'; sub = '' }
+  const add = chip('+add', '＋ หมวด', null, false, openStages)
+  setRow($('chips'), [...top.map(([k, label, n]) => chip('t:' + k, label, n, filter === k, () => { filter = k; sub = ''; renderChips(); renderCustomers() })), add])
+  const subs = subChips()
+  if (!subs.some(([k]) => k === sub)) sub = ''
+  $('subChips').hidden = !subs.length
+  setRow($('subChips'), subs.map(([k, label, n]) => chip('s:' + filter + ':' + k, label, n, sub === k, () => { sub = k; renderChips(); renderCustomers() })))
+  const ex = $('extraSel')
+  ex.options[1].textContent = `มีสลิปโอน (ระบบเดา) ${summary.slips}`
+  ex.options[2].textContent = `ถามเรื่องผ่อน ${summary.installment}`
+  ex.options[3].textContent = `ยังมียอดค้าง (ทุกหมวด) ${people.filter(stillOwes).length}`
+}
+$('extraSel').onchange = () => { extra = $('extraSel').value; renderCustomers() }
+
+// ---- the shop's own stages: add, rename, delete ----
+function openStages() {
+  note('stageMsg', '')
+  $('newStageGroup').replaceChildren(...Object.entries(summary.groups).map(([g, label]) => el('option', { value: g, textContent: `อยู่ในกลุ่ม ${label}` })),
+    el('option', { value: '', textContent: 'แยกเป็นกลุ่มใหม่ของตัวเอง' }))
+  renderStageList()
+  $('stageSheet').hidden = false
+  if (desk) $('newStageName').focus()
+}
+function renderStageList() {
+  const own = Object.entries(summary.stages).filter(([, s]) => s.custom)
+  $('stageList').replaceChildren(...(own.length ? own.map(([k, s]) => {
+    const name = el('input', { value: s.label, maxLength: 40, ariaLabel: 'ชื่อหมวด', style: 'flex:1;min-width:120px' })
+    const save = el('button', { type: 'button', textContent: 'บันทึกชื่อ' })
+    const del = el('button', { type: 'button', textContent: 'ลบ' })
+    save.onclick = () => stageCall({ key: k, label: name.value }, 'แก้ชื่อแล้ว')
+    del.onclick = () => {
+      const n = countOf(k)
+      if (confirm(`ลบหมวด "${s.label}"?${n ? ` ลูกค้า ${n} คนในหมวดนี้จะกลับไปเป็น "ยังไม่ได้วิเคราะห์" (ลักษณะลูกค้าที่เขียนไว้ยังอยู่)` : ''}`)) stageCall({ key: k, delete: true }, 'ลบแล้ว')
+    }
+    return el('div', { className: 'flex' }, name, el('small', { textContent: `${summary.groups[s.group] || 'กลุ่มของตัวเอง'} · ${countOf(k)} คน` }), save, del)
+  }) : [el('small', { textContent: 'ยังไม่มีหมวดที่ร้านเพิ่มเอง' })]))
+}
+async function stageCall(body, done) {
+  try { await post('/api/stages', body); note('stageMsg', done); await load(); renderStageList() }
+  catch (err) { note('stageMsg', err.message) }
+}
+$('stageForm').onsubmit = async (e) => {
+  e.preventDefault()
+  await stageCall({ label: $('newStageName').value, group: $('newStageGroup').value }, `เพิ่มหมวด "${$('newStageName').value.trim()}" แล้ว ตั้งให้ลูกค้าได้ในหน้าแชท (ปุ่ม "ข้อมูล") AI ก็ใช้หมวดนี้ได้`)
+  $('newStageName').value = ''
+}
+
+// Profile picture from Instagram (no referrer, so IG's servers don't see this page); initials when it fails or expired.
+function avatar(p, big) {
+  const initial = () => el('span', { className: 'av' + (big ? ' big' : ''), textContent: [...(p.name || '?')][0].toUpperCase(), ariaHidden: 'true' })
+  if (!p.pic) return initial()
+  const img = el('img', { className: 'av' + (big ? ' big' : ''), src: p.pic, alt: '', loading: 'lazy', referrerPolicy: 'no-referrer' })
+  img.onerror = () => img.replaceWith(initial())
+  return img
+}
+const BY = { manual: ' (ร้านตั้ง)', ai: ' (AI)' }
+function visible() {
+  const q = $('search').value.trim().toLowerCase()
+  const inTop = (p) => filter === 'all' || (filter === 'review' ? p.stage === 'unsorted' || p.unsure
+    : filter.startsWith(PAID) ? (p.receivers || []).includes(filter.slice(PAID.length)) : stagesOf(p).some((k) => groupOf(k) === filter))
+  const inSub = (p) => !sub || (sub === 'unsure' ? p.unsure : sub === 'overdue' ? p.overdue : sub === 'chased' ? p.chased : stagesOf(p).includes(sub))
+  const inExtra = (p) => !extra || (extra === 'slips' ? p.slips : extra === 'owing' ? stillOwes(p) : p.installment)
+  return people.filter((p) => inTop(p) && inSub(p) && inExtra(p)
+    && (!q || [p.name, p.username || '', (p.plan && p.plan.item) || '', p.note].join(' ').toLowerCase().includes(q)))
+}
+// Rows are kept per customer and rebuilt only when what they show changed; the picture element is moved
+// into the new row, so nothing reloads and the list does not flash when the computer sends an update.
+const rowEls = new Map()
+// a balance left on the installment card, whatever the customer's stage (sent the item first, or a card never closed)
+const stillOwes = (p) => !!(p.plan && p.plan.balance > 0 && !p.plan.forfeited)
+const owes = (p) => stillOwes(p) && p.stage !== 'forfeited'
+function rowFor(p) {
+  const sig = JSON.stringify([p.name, p.username, p.stage, p.set_by, p.unsure, p.overdue, p.chased, p.slips, p.note, p.preview, p.preview_from_shop,
+    ago(p.last), p.ai_queued, p.plan && [p.plan.balance, p.plan.late_days, p.plan.past_end], p.installment, p.budget, isUnread(p), stageName(p.stage),
+    p.extra, (p.extra || []).map(stageName), p.receivers])
+  const old = rowEls.get(p.id)
+  if (old && old.sig === sig) return old.el
+  const av = old && old.pic === p.pic ? old.el.firstChild : avatar(p)
+  const info = [p.budget && `งบ ${p.budget.toLocaleString()}`, p.installment && 'สนใจผ่อน'].filter(Boolean).join(' · ')
+  const preview = (p.preview_from_shop ? 'คุณ: ' : '') + (p.preview || '(รูป/สติกเกอร์)')
+  const row = el('button', { className: `row ${p.stage}` + (isUnread(p) ? ' unread' : '') }, av,
+    el('div', { className: 'grow' }, el('div', { className: 'name', textContent: p.name + (p.username && p.username !== p.name ? `  @${p.username}` : '') }),
+      el('div', { className: 'preview', textContent: preview }),
+      owes(p) || info ? el('small', {}, owes(p) ? el('span', { className: 'owe', textContent: `ยอดค้าง ${p.plan.balance.toLocaleString()}฿` }) : '', owes(p) && info ? ' · ' : '', info) : '',
+      p.note ? el('div', { className: 'notec', textContent: '✎ ' + p.note }) : ''),
+    el('div', { style: 'text-align:right' }, el('small', { textContent: ago(p.last), style: 'display:block;margin-bottom:4px' }),
+      el('span', { className: `badge ${p.stage}`, textContent: stageName(p.stage) + (BY[p.set_by] || '') }),
+      ...(p.extra || []).map((k) => el('span', { className: `badge ${k}`, style: 'display:block;margin-top:4px', textContent: stageName(k) })),
+      ...(p.receivers || []).map((n) => el('span', { className: 'badge paid', style: 'display:block;margin-top:4px', title: `โอนให้ ${n}`, textContent: '💰 ' + short(n) })),
+      p.slips ? el('span', { className: 'badge slip', style: 'display:block;margin-top:4px', textContent: `สลิป ${p.slips}` }) : '',
+      p.unsure ? el('span', { className: 'badge unsure', style: 'display:block;margin-top:4px', textContent: 'AI ไม่แน่ใจ ตรวจด้วย' }) : '',
+      p.overdue ? el('span', { className: 'badge late', style: 'display:block;margin-top:4px', textContent: p.plan.past_end ? `เลยกำหนดปิด ${p.plan.late_days} วัน` : `เลย ${p.plan.late_days} วัน` }) : '',
+      p.chased ? el('span', { className: 'badge', style: 'display:block;margin-top:4px', textContent: `ตามแล้ว · เลย ${p.plan.late_days} วัน` }) : '',
+      p.ai_queued ? el('small', { style: 'display:block', textContent: 'รอ AI' }) : ''))
+  const id = p.id
+  row.onclick = () => { const cur = people.find((x) => x.id === id); if (cur) openChat(cur) }
+  rowEls.set(p.id, { sig, el: row, pic: p.pic })
+  return row
+}
+let emptyNote = null
+function renderCustomers() {
+  const list = visible()
+  if (sub === 'overdue' || sub === 'chased') list.sort((a, b) => b.plan.late_days - a.plan.late_days)
+  const box = $('customers')
+  if (!list.length) {
+    emptyNote = emptyNote || el('small')
+    emptyNote.textContent = people.length ? 'ไม่มีลูกค้าในกลุ่มนี้' : 'ยังไม่มีข้อมูล ไปที่แท็บ "ข้อมูล" เพื่อนำเข้าแชทจาก IG'
+    if (box.firstChild !== emptyNote || box.children.length !== 1) box.replaceChildren(emptyNote)
+    return
+  }
+  const nodes = list.map(rowFor)
+  if (box.children.length !== nodes.length || nodes.some((n, i) => box.children[i] !== n)) box.replaceChildren(...nodes)
+}
+$('search').oninput = renderCustomers
+// mouse wheel scrolls the group row sideways when it is one line (touch screens with a mouse, narrow windows)
+$('chips').addEventListener('wheel', (e) => {
+  const c = $('chips')
+  if (c.scrollWidth > c.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { c.scrollLeft += e.deltaY; e.preventDefault() }
+}, { passive: false })
+// The AI may only read chats and set stage + note. Queued chats are picked up by the AI check (autoai.py) or an AI agent on the command line (`shopcrm ai list --queue`).
+$('aiBtn').onclick = async () => {
+  const ids = visible().map((p) => p.id)
+  if (!ids.length || !confirm(`ส่ง ${ids.length} คนที่แสดงอยู่ให้ AI จัดหมวด? AI อ่านแชทและตั้งหมวด/ลักษณะลูกค้าได้เท่านั้น ส่งข้อความไม่ได้ และไม่ทับหมวดที่ร้านตั้งเอง`)) return
+  try {
+    const r = await post('/api/ai/queue', { ids })
+    note('aiMsg', `ใส่คิวแล้ว ${r.queued} คน AI จะตรวจในรอบถัดไป (หรือกด "ให้ AI ตรวจตอนนี้" ในแท็บ ข้อมูล)`)
+    load()
+  } catch (err) { note('aiMsg', err.message) }
+}
+
+const note = (id, text) => { $(id).hidden = !text; $(id).textContent = text || '' }
+const closeSheets = () => document.querySelectorAll('.sheet').forEach((x) => x.hidden = true)
+document.querySelectorAll('.sheet').forEach((sh) => sh.onclick = (e) => { if (e.target === sh) sh.hidden = true })
+document.querySelectorAll('[data-close]').forEach((b) => b.onclick = () => { $(b.dataset.close).hidden = true })
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheets() })
+
+// ---- chat: read, reply, refresh ----
+// The chat shows everything stored on the computer, from the first message, so the data can be checked from the start.
+// New messages come from the inbox check (no extra IG call) and are added at the bottom; a sent message shows before IG answers.
+// Pictures that look like payment slips are outlined and tagged; that is the system's guess, the shop or the AI decides.
+const chatCache = new Map() // id -> messages, so a chat opened again shows at once
+const narrowMq = matchMedia('(max-width:720px)') // same width as the CSS that lays the info over the chat
+const timeText = (at) => new Date(at).toLocaleString('th-TH', { dateStyle: 'short', timeStyle: 'short' })
+// a slip read by OCR says so with its amount; a picture read as not a slip drops the chat guess
+function slipTag(m) {
+  if (m.is_slip === 1) return `สลิป ${m.amount != null ? m.amount.toLocaleString(undefined, { minimumFractionDigits: 2 }) + '฿' : '(อ่านยอดไม่ได้)'}${m.receiver ? ` → ${m.receiver}` : ''} (อ่านจากรูป)`
+  if (m.is_slip === 0) return ''
+  return m.slip ? `สลิปโอน? (ระบบเดา: ${m.slip})` : ''
+}
+const msgEl = (m, fresh) => {
+  const tag = slipTag(m)
+  const pic = m.pic ? el('img', { src: `/media?id=${encodeURIComponent(m.id)}`, alt: 'รูปที่ลูกค้าส่ง', loading: 'lazy',
+    style: 'display:block;max-width:220px;max-height:320px;border-radius:12px;cursor:zoom-in', onclick: () => showPicture(m.id) }) : ''
+  const e = el('div', { className: 'msg' + (m.from_shop ? ' shop' : '') + (tag ? ' slip' : '') + (fresh ? ' new' : '') },
+    pic || m.text || (m.link ? 'แชร์โพสต์' : tag ? '(รูป)' : '(รูป/สติกเกอร์)'), pic && m.text ? m.text : '',
+    m.link ? el('small', {}, el('a', { href: m.link, target: '_blank', rel: 'noreferrer', textContent: 'เปิดโพสต์ที่แชร์' })) : '',
+    tag ? el('span', { className: 'sliptag', textContent: tag }) : '',
+    el('small', { textContent: timeText(m.at) }))
+  if (m.id) e.dataset.id = m.id
+  e.dataset.at = m.at
+  return e
+}
+function chatTop(p) {
+  const done = p && p.history_done
+  return el('small', { className: 'chatTop', style: 'align-self:center;opacity:.7;text-align:center', textContent: done ? 'ต้นแชท (ข้อความแรก)' : 'ยังดึงแชทนี้ไม่ครบ ข้อความเก่ากว่านี้จะมาเมื่อ "ทยอยดึงทุกแชท" ถึงแชทนี้' })
+}
+function renderMsgs(msgs) {
+  const pending = [...$('msgs').querySelectorAll('.msg.sending, .msg.failed')] // keep bubbles still on their way to IG
+  const slips = msgs.filter((m) => slipTag(m)).length
+  $('chatInfo').textContent = `${msgs.length} ข้อความ${slips ? ` · สลิปที่ระบบเดา ${slips} รูป` : ''}`
+  $('msgs').replaceChildren(chatTop(people.find((x) => x.id === openId)), ...msgs.map((m) => msgEl(m)), ...pending)
+  $('msgs').scrollTop = $('msgs').scrollHeight
+}
+// add messages not on screen yet (newest last); returns how many were added
+function appendNew(msgs) {
+  const box = $('msgs'), have = new Set([...box.querySelectorAll('.msg[data-id]')].map((x) => x.dataset.id))
+  const fresh = msgs.filter((m) => m.id && !have.has(m.id))
+  if (!fresh.length) return 0
+  if (fresh.some((m) => m.slip) || fresh.length > 20) { renderMsgs(msgs); return fresh.length } // a slip may tag an older picture
+  const stick = nearBottom()
+  fresh.forEach((m) => box.insertBefore(msgEl(m, true), box.querySelector('.msg.sending, .msg.failed')))
+  if (stick) box.scrollTop = box.scrollHeight
+  return fresh.length
+}
+async function loadMsgs() {
+  const id = openId
+  const cached = chatCache.get(id)
+  if (cached) renderMsgs(cached)
+  const rows = await api(`/api/messages?id=${encodeURIComponent(id)}`)
+  chatCache.set(id, rows)
+  if (id !== openId) return
+  if (cached) appendNew(rows)
+  else renderMsgs(rows)
+}
+// called when the inbox check found new messages: take them from this computer, no IG request
+async function liveMsgs() {
+  const id = openId
+  const rows = await api(`/api/messages?id=${encodeURIComponent(id)}`)
+  chatCache.set(id, rows)
+  if (id === openId) appendNew(rows)
+}
+const nearBottom = () => { const b = $('msgs'); return b.scrollHeight - b.scrollTop - b.clientHeight < 80 }
+$('toFirst').onclick = () => { $('msgs').scrollTop = 0 }
+$('toLast').onclick = () => { $('msgs').scrollTop = $('msgs').scrollHeight }
+
+async function openChat(p, focus) { // focus = a message id to scroll to (a slip from the yearly list)
+  markSeen(p)
+  renderCustomers()
+  openId = p.id
+  $('sheetAv').replaceChildren(avatar(p, true))
+  $('sheetName').replaceChildren(p.name, p.username ? el('small', { textContent: '@' + p.username }) : '')
+  showStage(p)
+  $('setBy').textContent = setByText(p)
+  $('noteText').value = p.note || ''
+  renderPlan(p)
+  const canReply = p.id.startsWith('ig:')
+  $('replyForm').hidden = !canReply
+  note('replyNote', canReply ? (summary.ig.connected ? '' : 'เชื่อม IG ก่อน (ปุ่มขวาบน) ถึงจะตอบได้') : 'แชทนี้มาจากไฟล์ดาวน์โหลดของ IG ตอบไม่ได้ ไปที่ "ข้อมูล" แล้วกด "ดึงแชทล่าสุด" จะได้แชทที่ตอบได้')
+  $('chatInfo').textContent = ''
+  showSide(!narrowMq.matches) // a phone opens on the chat; "ข้อมูล" covers it with the info. A computer shows both side by side.
+  if (!chatCache.has(p.id)) $('msgs').replaceChildren(el('small', { textContent: 'กำลังโหลด…' }))
+  $('sheet').hidden = false
+  if (canReply && desk && !focus) $('replyText').focus() // on a phone the keyboard would cover the chat
+  await loadMsgs()
+  const at = focus && [...$('msgs').querySelectorAll('.msg[data-id]')].find((x) => x.dataset.id === focus)
+  if (at) { at.scrollIntoView({ block: 'center' }); at.classList.remove('new'); void at.offsetWidth; at.classList.add('new') }
+}
+$('sheetClose').onclick = () => { $('sheet').hidden = true }
+function showSide(on) { $('side').hidden = !on; $('sideBtn').setAttribute('aria-expanded', on); $('sideBtn').classList.toggle('on', on) }
+$('sideBtn').onclick = () => showSide($('side').hidden)
+$('sideBack').onclick = () => showSide(false)
+// ticked stages, the main one first: the customer's current main stage stays main while it is still ticked
+async function saveStages(ticked) {
+  const p = people.find((x) => x.id === openId)
+  const main = p && ticked.includes(p.stage) ? [p.stage] : []
+  await post('/api/stage', { id: openId, stages: [...main, ...ticked.filter((k) => !main.includes(k))] })
+  await load(); reopenInfo()
+}
+$('stageOpts').onchange = () => saveStages([...$('stageOpts').querySelectorAll('input:checked')].map((i) => i.value))
+$('stageAuto').onclick = () => saveStages([])
+$('noteSave').onclick = async () => {
+  await post('/api/stage', { id: openId, note: $('noteText').value.trim() }) // no stage key: the stage (and who set it) stays
+  await load(); reopenInfo()
+}
+const setByText = (p) => p.set_by === 'manual' ? 'ร้านตั้งเอง' : p.set_by === 'ai' ? `AI ตั้ง: ${stageName(p.stage)}${p.unsure ? ' (ไม่แน่ใจ เลือกหมวดที่ถูกเพื่อยืนยัน)' : ''}` : `ยังไม่ได้วิเคราะห์ · มีในเครื่อง ${p.messages} ข้อความ${p.history_done ? ' (ครบทั้งแชท)' : ' (ยังไม่ครบ)'}`
+const reopenInfo = () => { const p = people.find((x) => x.id === openId); if (p) { showStage(p); $('setBy').textContent = setByText(p); renderPlan(p) } }
+// the AI's stage shows ticked too ("AI ตั้ง" below says who chose it); ticking anything makes it the shop's choice
+function showStage(p) {
+  const on = new Set(stagesOf(p))
+  for (const i of $('stageOpts').querySelectorAll('input')) i.checked = on.has(i.value)
+  $('stageAuto').hidden = p.set_by !== 'manual'
+}
+
+// Installment: numbers come from the shop's own card messages (ledger.py), never from the AI.
+let draft = ''
+const money = (n) => n == null ? '-' : `${n.toLocaleString()}฿`
+async function renderPlan(p) {
+  const pl = p.plan
+  const inPlanGroup = stagesOf(p).some((k) => groupOf(k) === 'installment')
+  $('planBox').hidden = !pl && !inPlanGroup
+  draft = ''
+  $('balInput').value = ''
+  $('balPrice').value = pl && pl.price ? pl.price : ''
+  $('balPriceLabel').hidden = !!(pl && pl.card) // the card already says the price
+  $('balClear').hidden = !(pl && pl.set_at)
+  $('balNote').textContent = pl && pl.set_at ? `ยอดนี้ร้านตั้งเอง ${new Date(pl.set_at).toLocaleDateString('th-TH', { dateStyle: 'medium' })} (หักยอดที่ลงในแชทหลังจากนั้นแล้ว · ถ้าร้านส่งการ์ดใหม่ในแชท จะใช้การ์ดแทน)`
+    : pl ? '' : 'ยังอ่านการ์ดผ่อนในแชทไม่ได้ ตั้งยอดคงเหลือ (และราคา) เองได้ด้านบน'
+  if (pl && pl.unposted) $('balNote').textContent = `หักสลิปที่ลูกค้าส่งหลังการ์ดล่าสุดแล้ว ${pl.unposted_n} ใบ รวม ${money(pl.unposted)} (ร้านยังไม่ได้ลงการ์ดใหม่) ` + $('balNote').textContent
+  for (const id of ['planGrid', 'planEvery', 'planMin', 'planSave', 'planPays']) $(id).closest('.flex, .plan, small').hidden = !pl
+  if (!pl) { $('planItem').textContent = ''; $('draftBtn').hidden = true; return }
+  $('planItem').textContent = pl.item || ''
+  const cell = (label, value) => el('div', {}, label, el('b', { textContent: value }))
+  const owe = cell('ยอดค้าง', money(pl.balance))
+  owe.lastChild.classList.add('owe')
+  $('planGrid').replaceChildren(owe, cell('ราคา', money(pl.price)), cell('จ่ายแล้ว', money(pl.paid)),
+    cell('ยอดที่ต้องจ่าย', money(pl.due)), cell('งวด', pl.end ? `${new Date(pl.start).toLocaleDateString('th-TH')} – ${new Date(pl.end).toLocaleDateString('th-TH')}` : '-'),
+    cell('เลยกำหนด', pl.late_days ? `${pl.late_days} วัน` : 'ไม่เลย'), cell('ลูกค้าเงียบ', pl.silent_days == null ? '-' : `${pl.silent_days} วัน`))
+  $('planEvery').value = pl.every || 'week'
+  $('planMin').value = pl.min_amount || ''
+  $('draftBtn').hidden = !pl.draft
+  draft = pl.draft || ''
+  $('planPays').textContent = 'กำลังโหลดประวัติจ่าย…'
+  const l = await api(`/api/ledger?id=${encodeURIComponent(p.id)}`)
+  if (p.id !== openId) return
+  const pays = l.payments.map((x) => `${new Date(x.at).toLocaleDateString('th-TH', { day: 'numeric', month: 'short' })} +${x.amount.toLocaleString()}${x.slip_id ? ' (มีสลิป)' : ''}`)
+  $('planPays').textContent = `จ่ายมาแล้ว ${l.payments.length} ครั้ง: ${pays.join(', ') || '-'} · สลิปที่ลูกค้าส่ง ${l.slips.length} รูป` + (l.history_done ? '' : ' · ยังดึงแชทไม่ครบ ยอดอาจไม่ครบ (ไปที่ "ข้อมูล" → ทยอยดึงทุกแชท)')
+}
+$('planSave').onclick = async () => {
+  await post('/api/plan', { id: openId, every: $('planEvery').value, min_amount: $('planMin').value.trim() })
+  await load(); reopenInfo()
+}
+async function saveBalance(balance) {
+  try {
+    await post('/api/balance', { id: openId, balance, price: $('balPrice').value.trim() })
+    await load(); reopenInfo()
+  } catch (err) { $('balNote').textContent = err.message }
+}
+$('balSave').onclick = () => { if ($('balInput').value.trim()) saveBalance($('balInput').value.trim()) }
+$('balClear').onclick = () => saveBalance('')
+$('draftBtn').onclick = () => { $('replyText').value = draft; $('replyText').focus() }
+
+$('refreshBtn').onclick = async () => {
+  $('refreshBtn').disabled = true
+  try { await post('/api/ig/refresh', { id: openId }); note('replyNote', ''); await loadMsgs() }
+  catch (err) { note('replyNote', err.message) }
+  $('refreshBtn').disabled = false
+}
+$('replyForm').onsubmit = async (e) => {
+  e.preventDefault()
+  const id = openId, text = $('replyText').value
+  // a reminder draft sent as is gets the longer gap: going down the overdue list must not look like bulk sending
+  const reminder = !!draft && text === draft
+  // show it right away; IG confirms in the background
+  const bubble = msgEl({ from_shop: 1, text, at: new Date().toISOString() })
+  bubble.classList.add('sending')
+  bubble.lastChild.textContent = 'กำลังส่ง…'
+  $('msgs').append(bubble)
+  $('msgs').scrollTop = $('msgs').scrollHeight
+  $('replyText').value = ''
+  $('replyText').focus()
+  note('replyNote', '')
+  try {
+    const row = await post('/api/ig/send', { id, text, reminder })
+    bubble.classList.remove('sending')
+    bubble.dataset.id = row.id; bubble.dataset.at = row.at
+    bubble.lastChild.textContent = `${timeText(row.at)} · ส่งแล้ว`
+    load() // list order and preview; the chat itself is already up to date
+  } catch (err) {
+    bubble.classList.replace('sending', 'failed')
+    bubble.lastChild.textContent = `ส่งไม่ได้: ${err.message} · แตะเพื่อใส่กลับในช่องพิมพ์`
+    bubble.onclick = () => { if (id === openId) { $('replyText').value = text; bubble.remove() } }
+  }
+}
+// Enter sends on a computer (Shift+Enter = new line); phone keyboards keep Enter as a new line
+const desk = matchMedia('(pointer:fine)').matches
+$('replyText').onkeydown = (e) => { if (desk && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('replyForm').requestSubmit() } }
+
+// ---- Instagram connection ----
+function renderIg() {
+  const ig = summary.ig
+  $('igBtn').textContent = ig.connected ? `IG: @${ig.user}` : 'เชื่อม IG'
+  $('igBtn').classList.toggle('on', ig.connected)
+  $('igOn').hidden = !ig.connected
+  $('igForm').hidden = ig.connected
+  $('igName').textContent = '@' + ig.user
+}
+// Not connected yet: explain what connecting means and get consent first, then open Instagram's login page.
+$('igBtn').onclick = () => {
+  note('igMsg', '')
+  if (summary.ig.connected) return ($('igSheet').hidden = false)
+  $('consentCheck').checked = false
+  $('consentSheet').hidden = false
+}
+$('termsBox').ontoggle = async () => {
+  if ($('termsBox').open && $('termsText').dataset.loaded !== '1') {
+    $('termsText').textContent = (await (await fetch('/terms')).text()).replace(/\*\*/g, '').replace(/`/g, '').replace(/^#+\s*/gm, '')
+    $('termsText').dataset.loaded = '1'
+  }
+}
+$('consentForm').onsubmit = (e) => {
+  e.preventDefault()
+  $('consentSheet').hidden = true
+  $('igSheet').hidden = false
+  $('igSession').focus()
+}
+// Eye button: show or hide the cookie
+const EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>'
+const EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6C3.9 8.4 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>'
+document.querySelectorAll('.eye').forEach((b) => {
+  b.innerHTML = EYE // static icon markup, no user data
+  b.onclick = () => {
+    const input = $(b.dataset.eye), show = input.type === 'password'
+    input.type = show ? 'text' : 'password'
+    b.innerHTML = show ? EYE_OFF : EYE
+    b.setAttribute('aria-pressed', show)
+    b.setAttribute('aria-label', show ? 'ซ่อน' : 'แสดง')
+    input.focus()
+  }
+})
+const hidePasswords = () => document.querySelectorAll('.eye').forEach((b) => { $(b.dataset.eye).type = 'password'; b.innerHTML = EYE; b.setAttribute('aria-pressed', false) })
+
+$('igForm').onsubmit = async (e) => {
+  e.preventDefault()
+  $('igConnectBtn').disabled = true
+  try {
+    await post('/api/ig/connect', { cookie: $('igSession').value })
+    $('igSession').value = ''
+    hidePasswords()
+    pollConnect()
+  } catch (err) { note('igMsg', err.message); $('igConnectBtn').disabled = false }
+}
+async function pollConnect() {
+  const c = await api('/api/ig/connect')
+  note('igMsg', c.state === 'working' ? `${c.message} ${c.seconds} วิ${c.detail ? ` · ${c.detail}` : ''}` : c.message)
+  if (c.state === 'working') return setTimeout(pollConnect, 1500)
+  $('igConnectBtn').disabled = false
+  if (c.state === 'done') { $('igSheet').hidden = true; load() }
+}
+const disconnect = async (forget) => { await post('/api/ig/disconnect', { forget }); load() }
+$('igOff').onclick = () => disconnect(false)
+$('igForget').onclick = () => confirm('ลบเซสชันที่บันทึกไว้? ครั้งหน้าต้องวางคุกกี้ sessionid ใหม่') && disconnect(true)
+
+// ---- data: import, fetch ----
+$('zip').onchange = async () => {
+  const file = $('zip').files[0]
+  if (!file) return
+  note('importMsg', `กำลังนำเข้า ${file.name}…`)
+  try {
+    const r = await api('/api/import', { method: 'POST', body: file })
+    note('importMsg', `นำเข้าแล้ว ${r.customers} แชท ${r.messages} ข้อความ`)
+    load()
+  } catch (err) { note('importMsg', err.message) }
+  $('zip').value = ''
+}
+$('fetchBtn').onclick = async () => {
+  $('fetchBtn').disabled = true
+  try { await post('/api/fetch', {}); poll() }
+  catch (err) { note('fetchMsg', err.message); $('fetchBtn').disabled = false }
+}
+async function poll() {
+  const s = await api('/api/fetch')
+  note('fetchMsg', s.message)
+  if (s.running) return setTimeout(poll, 2500)
+  $('fetchBtn').disabled = false
+  load()
+}
+
+// ---- customer pictures: download from IG (background, resumable), then read slips with OCR ----
+function renderPics(s) {
+  const p = s.progress
+  if (p) {
+    note('picsMsg', (s.pics.message ? s.pics.message + '\n' : '') +
+      `รูปที่ลูกค้าส่ง ${p.total} · ดึงแล้ว ${p.ok} · IG ไม่ให้แล้ว ${p.gone} (เช่น รูปดูได้ครั้งเดียว) · เหลือ ${p.left}`)
+    note('readMsg', p.ocr ? `ยังอ่านสลิปไม่ได้: ${p.ocr}` :
+      `${s.reading.message ? s.reading.message + '\n' : ''}อ่านแล้ว ${p.read} รูป · เป็นสลิป ${p.slips} (อ่านยอดได้ ${p.with_amount}) · ยังไม่อ่าน ${p.unread}`)
+    $('readBtn').disabled = !!p.ocr || s.reading.running
+  }
+  $('picsBtn').hidden = s.pics.on; $('picsStop').hidden = !s.pics.on
+}
+async function loadPics() { try { const s = await api('/api/pics'); renderPics(s); renderReceivers(s.receivers) } catch (err) { note('picsMsg', err.message) } }
+const picsCall = async (on) => { try { await post('/api/pics', { on }); loadPics() } catch (err) { note('picsMsg', err.message) } }
+$('picsBtn').onclick = () => picsCall(true)
+$('picsStop').onclick = () => picsCall(false)
+// ---- what kind of shop: the AI's instructions and a few stage names follow it ----
+function renderShop() {
+  const sel = $('shopType')
+  if (!sel.options.length) sel.replaceChildren(...Object.entries(summary.shop_types).map(([k, n]) => el('option', { value: k, textContent: n })))
+  if (document.activeElement !== sel && document.activeElement !== $('shopAbout')) { sel.value = summary.shop.type; $('shopAbout').value = summary.shop.about }
+}
+$('shopSave').onclick = async () => {
+  try { await post('/api/profile', { type: $('shopType').value, about: $('shopAbout').value }); note('shopMsg', 'บันทึกแล้ว รอบหน้า AI จะใช้ประเภทนี้'); await load() }
+  catch (err) { note('shopMsg', err.message) }
+}
+document.querySelector('[data-tab="data"]').addEventListener('click', renderShop)
+
+// ---- the daily AI check: the shop's providers in order, free first; keys never come back from the computer ----
+let aiRows = []
+function aiRow(p) {
+  const on = el('input', { type: 'checkbox', checked: p.enabled, ariaLabel: 'เปิดใช้' })
+  const model = el('input', { value: p.model, placeholder: 'ชื่อโมเดล', ariaLabel: 'โมเดล', style: 'flex:1;min-width:150px' })
+  const url = el('input', { value: p.base_url, placeholder: 'https://.../v1', ariaLabel: 'ที่อยู่ API', style: 'flex:2;min-width:180px' })
+  const key = el('input', { type: 'password', autocomplete: 'off', placeholder: p.has_key ? `ใส่แล้ว ••••${p.key_end}` : 'วางคีย์ของร้าน', ariaLabel: 'คีย์', style: 'flex:1;min-width:140px' })
+  const up = el('button', { type: 'button', textContent: '↑', title: 'เลื่อนขึ้น' })
+  const down = el('button', { type: 'button', textContent: '↓', title: 'เลื่อนลง' })
+  const test = el('button', { type: 'button', textContent: 'ทดสอบ' })
+  const clear = el('button', { type: 'button', textContent: 'ลบคีย์', hidden: !p.has_key })
+  const out = el('small')
+  const row = el('div', { className: 'glass', style: 'padding:8px 10px;display:flex;flex-direction:column;gap:6px' },
+    el('div', { className: 'flex', style: 'gap:6px' }, el('label', { className: 'check', style: 'flex:1;align-items:center' }, on, el('b', { textContent: p.label })), up, down),
+    el('div', { className: 'flex', style: 'gap:6px' }, model, p.kind === 'openai' ? url : '', key, test, clear), out)
+  const r = { p, row, read: () => ({ id: p.id, enabled: on.checked, model: model.value, base_url: url.value, key: key.value, clear_key: r.clear }) }
+  up.onclick = () => aiMove(r, -1); down.onclick = () => aiMove(r, 1)
+  clear.onclick = () => { r.clear = true; key.value = ''; key.placeholder = 'จะลบคีย์เมื่อกดบันทึก'; clear.hidden = true }
+  test.onclick = async () => {
+    out.textContent = 'กำลังทดสอบ (ใช้แชทตัวอย่างที่แต่งขึ้น ไม่ใช่แชทลูกค้า)…'
+    try {
+      await aiSave(true) // test what is on screen
+      const t = await post('/api/ai/test', { id: p.id })
+      out.textContent = t.ok ? `✅ ใช้ได้ ${t.ms} ms · ตอบว่า ${stageName(t.answer.stage)}: ${t.answer.note}` : `❌ ${t.error}`
+    } catch (err) { out.textContent = `❌ ${err.message}` }
+  }
+  return r
+}
+function aiMove(r, d) {
+  const same = aiRows.filter((x) => x.p.free === r.p.free), i = same.indexOf(r), j = i + d
+  if (j < 0 || j >= same.length) return
+  const a = aiRows.indexOf(same[i]), b = aiRows.indexOf(same[j]);
+  [aiRows[a], aiRows[b]] = [aiRows[b], aiRows[a]]
+  aiRender()
+}
+function aiRender() {
+  $('aiFree').replaceChildren(...aiRows.filter((r) => r.p.free).map((r) => r.row))
+  $('aiPaid').replaceChildren(...aiRows.filter((r) => !r.p.free).map((r) => r.row))
+}
+async function aiSave(quiet) {
+  const r = await post('/api/ai/providers', { providers: aiRows.map((x) => x.read()) })
+  if (!quiet) { aiRows = r.providers.map(aiRow); aiRender(); note('aiAutoMsg', 'บันทึกแล้ว'); loadAiAuto(true) }
+  return r
+}
+$('aiSave').onclick = () => aiSave().catch((err) => note('aiAutoMsg', err.message))
+async function loadAiAuto(keepRows) {
+  try {
+    const a = await api('/api/ai/auto')
+    if (!keepRows || !aiRows.length) { aiRows = a.providers.map(aiRow); aiRender() }
+    $('aiRunBtn').disabled = !a.ready || a.running
+    const by = a.last && a.last.by ? Object.entries(a.last.by).map(([k, n]) => `${k} ${n}`).join(', ') : ''
+    const last = a.last && a.last.at ? `รอบล่าสุด ${new Date(a.last.at).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' })}: ตรวจ ${a.last.done} แชท${by ? ` (${by})` : ''}` + (a.last.errors ? ` · ตรวจไม่ได้ ${a.last.errors}` : '') : 'ยังไม่เคยตรวจ'
+    $('aiAutoInfo').textContent = ` พร้อมใช้ ${a.ready} เจ้า · รอตรวจ ${a.due} แชท · ${last}`
+    note('aiAutoMsg', a.message || (a.last && a.last.last_error) || (a.ready ? '' : 'ยังไม่มีเจ้าที่พร้อมใช้: ใส่คีย์ ติ๊กเปิดใช้ แล้วกดบันทึก'))
+    if (a.running) setTimeout(() => loadAiAuto(true), 4000)
+  } catch (err) { note('aiAutoMsg', err.message) }
+}
+$('aiRunBtn').onclick = async () => { try { await post('/api/ai/auto', {}); loadAiAuto(true) } catch (err) { note('aiAutoMsg', err.message) } }
+document.querySelector('[data-tab="data"]').addEventListener('click', () => loadAiAuto(true))
+$('readBtn').onclick = async () => { try { await post('/api/pics/read', {}); loadPics() } catch (err) { note('readMsg', err.message) } }
+
+// the shop's receivers: a nickname and the words on that person's slips (name as on the account, last digits)
+function recvRow(r = { name: '', match: [] }) {
+  const name = el('input', { value: r.name, placeholder: 'ชื่อเล่น เช่น แอน', maxLength: 40, style: 'width:120px;flex:none' })
+  const words = el('input', { value: r.match.filter((w) => w !== r.name).join(', '), placeholder: 'คำบนสลิป เช่น สมหญิง ใจดี, 1234', style: 'flex:1;min-width:140px' })
+  const del = el('button', { type: 'button', textContent: 'ลบ' })
+  const row = el('div', { className: 'flex recv' }, name, words, del)
+  del.onclick = () => row.remove()
+  return row
+}
+function renderReceivers(list) { if (!$('recvList').children.length) $('recvList').replaceChildren(...(list.length ? list.map(recvRow) : [recvRow()])) }
+$('recvAdd').onclick = () => $('recvList').append(recvRow())
+$('recvSave').onclick = async () => {
+  const people = [...$('recvList').querySelectorAll('.recv')].map((r) => {
+    const [n, w] = r.querySelectorAll('input')
+    return { name: n.value, match: [n.value, ...w.value.split(',')].map((x) => x.trim()).filter(Boolean) }
+  }).filter((p) => p.name.trim())
+  try {
+    const r = await post('/api/receivers', { people })
+    $('recvList').replaceChildren(...(r.receivers.length ? r.receivers.map(recvRow) : [recvRow()]))
+    note('recvMsg', `บันทึกแล้ว ${r.receivers.length} คน ยอดด้านบนคำนวณใหม่แล้ว`)
+    loadSlips()
+  } catch (err) { note('recvMsg', err.message) }
+}
+
+// ---- การเงิน: money customers transferred, from their slips (no IG request) ----
+const yearText = (y) => `${y} (พ.ศ. ${y + 543})`
+const MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.']
+const monthText = (ym) => `${MONTHS[+ym.slice(5, 7) - 1]} ${(+ym.slice(0, 4) + 543) % 100}`
+const baht = (n) => `${Math.round(n).toLocaleString()}฿`
+let slipReport = null, breakBy = 'by_receiver'
+function fillYears(years) {
+  const sel = $('slipYear'), keep = sel.value
+  const want = ['', ...years.map(String)]
+  if ([...sel.options].map((o) => o.value).join() !== want.join())
+    sel.replaceChildren(el('option', { value: '', textContent: 'ทุกปี' }), ...years.map((y) => el('option', { value: y, textContent: yearText(y) })))
+  const first = !sel.dataset.ready // the first time, start on the newest year
+  sel.dataset.ready = '1'
+  sel.value = !first && want.includes(keep) ? keep : (years[0] ? String(years[0]) : '')
+  $('slipCsv').href = `/slips.csv?year=${sel.value}`
+}
+$('slipYear').onchange = () => { $('slipCsv').href = `/slips.csv?year=${$('slipYear').value}`; loadSlips() }
+async function loadSlips() {
+  $('slipBtn').disabled = true
+  try {
+    slipReport = await api(`/api/slips?year=${$('slipYear').value}`)
+    fillYears(slipReport.years)
+    if ($('slipYear').value !== String(slipReport.year || '')) slipReport = await api(`/api/slips?year=${$('slipYear').value}`) // first visit: the newest year was just picked
+    renderMoney()
+  } catch (err) { $('slipList').replaceChildren(el('small', { textContent: err.message })) }
+  $('slipBtn').disabled = false
+}
+$('slipBtn').onclick = loadSlips
+function renderMoney() {
+  const r = slipReport
+  const cell = (label, value, cls) => { const c = el('div', {}, label, el('b', { textContent: value })); if (cls) c.lastChild.className = cls; return c }
+  $('slipSum').hidden = false
+  $('slipSum').replaceChildren(
+    cell(r.year ? `รวมปี ${yearText(r.year)}` : 'รวมทุกปี', baht(r.sure + r.guess)),
+    cell('ยอดแน่นอน', baht(r.sure)), cell('ยอดเดา', baht(r.guess)),
+    cell('สลิปที่นับ', `${r.count} รูป · มีเลขรายการ ${r.with_ref}`),
+    cell('ต้องตรวจ', `${r.to_check} รูป`, r.to_check ? 'owe' : ''),
+    cell('ซ้ำ / ไม่นับ', `${r.dups + r.excluded} รูป`))
+  $('moneyBreak').hidden = false
+  renderBreak()
+  const months = [...new Set(r.rows.map((s) => s.day.slice(0, 7)))].sort()
+  $('fMonth').replaceChildren(el('option', { value: '', textContent: 'ทุกเดือน' }), ...months.map((m) => el('option', { value: m, textContent: monthText(m) })))
+  $('fMonth').value = months.includes(listMonth) ? listMonth : ''
+  $('moneyList').hidden = false
+  renderSlipList()
+}
+// one breakdown at a time: by receiver, by month (in order), by the customer's group
+function renderBreak() {
+  document.querySelectorAll('[data-break]').forEach((b) => b.classList.toggle('on', b.dataset.break === breakBy))
+  const data = slipReport[breakBy]
+  const entries = breakBy === 'by_month' ? Object.entries(data).sort(([a], [b]) => a.localeCompare(b)) : Object.entries(data)
+  const max = Math.max(1, ...entries.map(([, t]) => t.amount))
+  const total = entries.reduce((n, [, t]) => n + t.amount, 0)
+  $('breakList').replaceChildren(...entries.map(([k, t]) => {
+    const row = el('button', { type: 'button', className: 'breakrow' },
+      el('div', { className: 'flex', style: 'justify-content:space-between;flex-wrap:nowrap' },
+        el('b', { textContent: breakBy === 'by_month' ? monthText(k) : breakBy === 'by_receiver' ? short(k) : k, title: k }),
+        el('span', {}, el('b', { textContent: baht(t.amount) }), el('small', { textContent: ` · ${t.count} สลิป · ${Math.round(t.amount / total * 100)}%` }))),
+      el('div', { className: 'bar', style: `width:${(t.amount / max) * 100}%` }),
+      t.sure < t.amount ? el('small', { textContent: `แน่นอน ${baht(t.sure)} · เดา ${baht(t.amount - t.sure)}` }) : '')
+    row.onclick = () => { // tap a receiver or a month: the slips below show only those
+      if (breakBy === 'by_receiver') folder = 'r:' + k
+      if (breakBy === 'by_month') { listMonth = k; $('fMonth').value = k }
+      listGroup = breakBy === 'by_group' ? k : ''
+      shown = PAGE
+      renderSlipList()
+      $('moneyList').scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+    return row
+  }))
+}
+document.querySelectorAll('[data-break]').forEach((b) => b.onclick = () => { breakBy = b.dataset.break; renderBreak() })
+
+// ---- slips in folders: one per receiver, "ต้องตรวจ" (no receiver / guessed amount), "ซ้ำ/ไม่นับ", all ----
+const PAGE = 40
+let folder = '', listMonth = '', listGroup = '', shown = PAGE
+const STATUS = { auto: ['ระบบจับคู่ผู้รับ', ''], checked: ['ร้านตรวจแล้ว', 'ok'], unknown: ['ยังไม่รู้ผู้รับ', 'warn'], guess: ['ยอดเดา ต้องตรวจ', 'warn'],
+  dup: ['ซ้ำ ไม่นับ', 'mute'], excluded: ['ไม่นับ', 'mute'] }
+const inFolder = (s, f) => f === 'check' ? ['unknown', 'guess'].includes(s.status) : f === 'skip' ? ['dup', 'excluded'].includes(s.status)
+  : f === 'all' ? true : f.startsWith('r:') && s.receiver_key === f.slice(2) && !['dup', 'excluded'].includes(s.status)
+function folderList() {
+  const rows = slipReport.rows.filter((s) => (!listMonth || s.day.startsWith(listMonth)) && (!listGroup || s.group === listGroup))
+  const sum = (f) => { const in_ = rows.filter((s) => inFolder(s, f)); return [in_.length, in_.reduce((n, s) => n + (s.amount || 0), 0)] }
+  const names = [...new Set([...slipReport.receivers, ...rows.filter((s) => s.receiver).map((s) => s.receiver)])]
+  return { rows, list: [...names.map((n) => ['r:' + n, short(n), ...sum('r:' + n)]), ['check', 'ต้องตรวจ', ...sum('check')], ['skip', 'ซ้ำ / ไม่นับ', ...sum('skip')], ['all', 'ทั้งหมด', ...sum('all')]] }
+}
+function renderSlipList() {
+  const { rows, list } = folderList()
+  if (!list.some(([k]) => k === folder)) folder = list.find(([k, , n]) => k === 'check' && n) ? 'check' : list[0][0] // start on the work to do
+  setRow($('folders'), list.map(([k, label, n, amt]) => {
+    const b = chip('f:' + k, label, null, folder === k, () => { folder = k; shown = PAGE; renderSlipList() })
+    b.lastChild.textContent = ` ${n}`
+    b.title = baht(amt)
+    b.classList.toggle('todo', k === 'check' && n > 0)
+    return b
+  }))
+  const items = rows.filter((s) => inFolder(s, folder)).reverse()
+  const total = items.reduce((n, s) => n + (s.amount || 0), 0)
+  const scope = [listMonth && monthText(listMonth), listGroup].filter(Boolean).join(' · ')
+  $('listInfo').replaceChildren(`${items.length} สลิป รวม ${baht(total)}${scope ? ` · ${scope} ` : ''}`,
+    scope ? Object.assign(el('a', { href: '#', textContent: 'ล้างตัวกรอง' }), { onclick: (e) => { e.preventDefault(); listMonth = listGroup = ''; $('fMonth').value = ''; renderSlipList() } }) : '',
+    folder === 'check' && items.length ? ' · ดูรูปแล้วเลือกว่าเป็นของใคร (แตะรูปเพื่อขยาย)' : '')
+  $('slipList').replaceChildren(...items.slice(0, shown).map(slipCard))
+  $('moreSlips').hidden = items.length <= shown
+  $('moreSlips').textContent = `แสดงเพิ่ม (${items.length - shown})`
+}
+$('moreSlips').onclick = () => { shown += PAGE; renderSlipList() }
+$('fMonth').onchange = () => { listMonth = $('fMonth').value; shown = PAGE; renderSlipList() }
+
+function slipCard(s) {
+  const [label, tone] = STATUS[s.status]
+  const thumb = s.pic ? el('img', { className: 'slipimg', src: `/media?id=${encodeURIComponent(s.id)}`, alt: 'สลิป', loading: 'lazy' }) : el('div', { className: 'slipimg none', textContent: 'ไม่มีรูป' })
+  if (s.pic) thumb.onclick = () => showPicture(s.id)
+  const go = el('button', { type: 'button', textContent: 'ดูในแชท' })
+  go.onclick = () => { const p = people.find((x) => x.id === s.customer_id); if (p) openChat(p, s.id) }
+  const card = el('div', { className: `slipcard ${tone}` }, thumb,
+    el('div', { className: 'slipbody' },
+      el('div', { className: 'flex', style: 'justify-content:space-between;flex-wrap:nowrap;gap:6px' },
+        el('b', { className: 'who', textContent: s.name || s.username || '-' }),
+        el('b', { className: 'amt' + (s.sure ? '' : ' muted'), textContent: s.amount == null ? '-' : money(s.amount) })),
+      el('small', { textContent: `${new Date(s.day).toLocaleDateString('th-TH', { dateStyle: 'medium' })} · ${s.group}` }),
+      el('div', { className: 'ref', textContent: s.ref ? `เลขที่รายการ ${s.ref}` : 'ไม่พบเลขที่รายการในรูป' }),
+      el('div', { className: 'flex', style: 'gap:6px' },
+        el('span', { className: `badge st ${tone}`, textContent: s.excluded || label }),
+        s.receiver ? el('span', { className: 'badge', title: s.receiver, textContent: `→ ${short(s.receiver)}` }) : '',
+        s.dup_of ? el('small', { textContent: 'ซ้ำกับสลิปที่ส่งก่อนหน้า' }) : ''),
+      el('div', { className: 'flex', style: 'gap:6px' }, go, checkButton(s))))
+  if (['unknown', 'guess'].includes(s.status)) card.querySelector('.slipbody').append(checkForm(s))
+  return card
+}
+// the shop says whose money it is (or: someone else's / not a slip) and fixes the amount; that wins over OCR
+function checkButton(s) {
+  if (['unknown', 'guess'].includes(s.status)) return ''
+  const b = el('button', { type: 'button', textContent: s.checked ? 'แก้/ยกเลิก' : 'แก้' })
+  b.onclick = () => { if (!b.nextSibling) b.after(checkForm(s)) }
+  return b
+}
+function checkForm(s) {
+  const who = el('select', { ariaLabel: 'ผู้รับเงิน' },
+    el('option', { value: '', textContent: 'เป็นของใคร?' }), ...slipReport.receivers.map((n) => el('option', { value: n, textContent: short(n) })),
+    el('option', { value: '-', textContent: 'โอนให้คนอื่น (ไม่นับ)' }), el('option', { value: '!', textContent: 'ไม่ใช่สลิป (ไม่นับ)' }))
+  who.value = s.receiver || ''
+  const amt = el('input', { value: s.amount ?? '', inputmode: 'decimal', placeholder: 'ยอด', ariaLabel: 'ยอดเงิน', style: 'width:100px' })
+  const save = el('button', { type: 'button', className: 'primary', textContent: 'บันทึก' })
+  const undo = s.checked ? el('button', { type: 'button', textContent: 'กลับไปใช้ที่ระบบอ่าน' }) : ''
+  const msg = el('small')
+  save.onclick = async () => {
+    if (!who.value) return (msg.textContent = 'เลือกผู้รับก่อน')
+    try { await post('/api/slips/check', { id: s.id, receiver: who.value, amount: amt.value.trim() }); await reloadKeepingPlace() }
+    catch (err) { msg.textContent = err.message }
+  }
+  if (undo) undo.onclick = async () => { try { await post('/api/slips/check', { id: s.id, undo: true }); await reloadKeepingPlace() } catch (err) { msg.textContent = err.message } }
+  return el('div', { className: 'flex checkform' }, who, amt, save, undo, msg)
+}
+async function reloadKeepingPlace() { // after a check: totals and folders update, the list stays where it was
+  const y = window.scrollY
+  slipReport = await api(`/api/slips?year=${$('slipYear').value}`)
+  renderMoney()
+  window.scrollTo(0, y)
+}
+// tap a slip picture: see it big, tap again to close
+function showPicture(id) {
+  const close = () => { box.remove(); document.removeEventListener('keydown', esc) }
+  const esc = (e) => { if (e.key === 'Escape') close() }
+  const box = el('div', { className: 'lightbox', role: 'dialog', ariaLabel: 'รูปสลิป' },
+    el('figure', {}, el('img', { src: `/media?id=${encodeURIComponent(id)}`, alt: 'สลิป' }),
+      el('button', { type: 'button', className: 'x', ariaLabel: 'ปิด', textContent: '✕' }),
+      el('small', { textContent: 'แตะที่ว่างหรือ ✕ เพื่อปิด' })))
+  box.onclick = close
+  document.addEventListener('keydown', esc)
+  document.body.append(box)
+}
+const moneyTab = document.querySelector('[data-tab="money"]')
+moneyTab.addEventListener('click', () => { loadPics(); if (!slipReport) loadSlips() })
+
+// ---- all-chats crawl (slow, resumable; progress arrives with /api/live) ----
+function renderCrawl(c) {
+  $('crawlBtn').hidden = c.on; $('crawlStop').hidden = !c.on; $('crawlRestart').disabled = c.on
+  note('crawlMsg', c.message)
+}
+const crawl = async (body) => { try { renderCrawl(await post('/api/crawl', body)) } catch (err) { note('crawlMsg', err.message) } }
+$('crawlBtn').onclick = () => crawl({ on: true })
+$('crawlStop').onclick = () => crawl({ on: false })
+$('crawlRestart').onclick = () => confirm('อ่านรายชื่อแชทใหม่ตั้งแต่หน้าแรก? (ข้อความที่ดึงครบแล้วไม่ต้องดึงซ้ำ)') && crawl({ on: true, restart: true })
+$('clearChats').onclick = async () => {
+  if (!confirm('ลบประวัติแชทที่เก็บไว้ในเครื่องนี้? เหลือ 20 ข้อความล่าสุดของแต่ละแชท หมวด ลักษณะลูกค้า และยอดผ่อนยังอยู่ ดึงใหม่ได้ภายหลัง')) return
+  try { const r = await post('/api/chats/clear', {}); note('crawlMsg', `ลบแล้ว ${r.deleted} ข้อความ`); load() } catch (err) { note('crawlMsg', err.message) }
+}
+
+// ---- live: ask the computer every few seconds whether new messages came in ----
+let liveVersion = null, lastLoad = Date.now()
+async function live() {
+  if ($('app').hidden) return
+  try {
+    const l = await api('/api/live')
+    $('liveDot').hidden = !l.connected
+    renderCrawl(l.crawl)
+    const dataOpen = !document.querySelector('[data-page="money"]').hidden
+    if (dataOpen && (l.pics.on || l.reading.running || $('picsStop').hidden === l.pics.on)) loadPics()
+    if (!l.connected && summary && summary.ig.connected) { await load(); if (l.message) toast({ name: 'IG หลุด', text: l.message }) }
+    if (liveVersion !== null && l.version !== liveVersion) {
+      await load()
+      if (!$('sheet').hidden) await liveMsgs() // from this computer; keeps the scroll place unless already at the bottom
+      if (l.last && (l.last.customer_id !== openId || $('sheet').hidden)) toast(l.last)
+      lastLoad = Date.now()
+    } else if (Date.now() - lastLoad > 30000) { // labels the AI set from the command line; the computer answers "same" when nothing changed
+      lastLoad = Date.now()
+      await load()
+    }
+    liveVersion = l.version
+  } catch { /* the computer may be restarting; try again next time */ }
+}
+setInterval(live, 4000)
+function toast(m) {
+  const t = $('toast')
+  t.replaceChildren(el('b', { textContent: m.name || 'ข้อความใหม่' }), el('div', { textContent: m.text || '(รูป/สติกเกอร์)' }))
+  t.hidden = false
+  t.onclick = () => { t.hidden = true; const p = people.find((x) => x.id === m.customer_id); if (p) openChat(p) }
+  clearTimeout(t.timer)
+  t.timer = setTimeout(() => { t.hidden = true }, 6000)
+}
+
+// show the list kept on this device at once (no blank page while the computer answers), then ask what changed
+if (fromCache()) show(true)
+api('/api/state').then((s) => {
+  $('loginName').textContent = s.name
+  show(s.authed)
+  if (s.authed) load()
+}).catch(() => { /* the computer is off: the kept list stays on screen */ })
+</script>
+</body>
+</html>

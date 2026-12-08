@@ -1,0 +1,5 @@
+instagrapi==3.2.26  # Instagram connection (unofficial)
+segno  # optional: QR code for opening the web app on a phone
+pytesseract  # optional: reads payment slips; needs Tesseract OCR with the Thai (tha) model installed (see README)
+# optional: the paid Claude slot in "AI ตรวจแชทอัตโนมัติ" uses the official SDK
+# anthropic

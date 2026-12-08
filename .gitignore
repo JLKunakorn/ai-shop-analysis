@@ -1,0 +1,21 @@
+# Customer data and credentials: never commit
+*.db
+session.json
+.env
+customers.csv
+slips-*.csv
+# chat pictures downloaded from IG: payment slips show names and account numbers
+media/
+# OCR language models (downloaded, public, large)
+ocr/
+export/
+instagram-*/
+# Python
+.venv/
+__pycache__/
+*.db.bak-*
+# local notes, logs and editor settings
+*.log
+HANDOFF*.md
+.vscode/
+.idea/
