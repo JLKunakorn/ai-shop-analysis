@@ -6,7 +6,7 @@
 > Not tied to one kind of product: clothing stores, game top-up services, camera shops or any online shop (pick the shop type on the page).
 > Channels: **Instagram** today; the data model is ready for more, such as Facebook Messenger and LINE.
 
-[ภาษาไทย](README.th.md)
+[ภาษาไทย](README.th.md) · **Not technical? Copy [AI_README.md](AI_README.md) into an AI assistant: it interviews you about your shop and walks you through setup step by step.**
 
 ---
 
@@ -53,15 +53,20 @@ flowchart LR
 - Takes off slips sent after the latest card, lets the shop set a balance by hand, and counts days overdue
 - Drafts a reminder; the shop reads it and presses send
 
-### 5. Daily AI check
-- Once a day (or on demand), only for **chats with new messages**: nothing new means no request at all
+### 5. AI check
+- Every N minutes (once a day by default, 15 minutes at the shortest) or on demand, only for **chats with new messages**: nothing new means no request at all
 - Tries providers in order and moves to the next when one is out of quota or fails
   - Free: Gemini, OpenRouter, OpenCode, Groq
   - Paid, optional: Claude, GPT, Gemini, Groq, OpenRouter, or your own OpenAI-compatible gateway
 - Configure, reorder and test each provider on the page (tests use a made-up chat)
 - The AI can only set a stage and a short note: **it cannot message customers** and never computes money
 
-### 6. Privacy and safety
+### 6. Online from anywhere (free Cloudflare tunnel)
+- Press "เปิดออนไลน์" to get a random `https://….trycloudflare.com` address that works from any phone, not just the shop's Wi-Fi
+- Encrypted with HTTPS, no Cloudflare account and no router port needed; the data stays on the shop's computer
+- Can open automatically with the program; the address changes on every start, and a PIN of at least 8 characters is required
+
+### 7. Privacy and safety
 - Customer data stays on the shop's computer; the page needs a PIN (locks after 5 wrong tries)
 - Before a chat goes to an outside AI, phone numbers, addresses, emails and account numbers are removed, and the customer's name is never sent
 - API keys are stored in the local database; the page only sees the last 4 characters
@@ -76,7 +81,7 @@ flowchart LR
 | Slips found | ~650, amount read on every one, reference on ~97% |
 | Receiver matched automatically | over 99% of counted slips; the few left are mostly pictures IG no longer serves |
 | Installment plans read | 63 (4 card shapes) |
-| Automated tests | 40, all on made-up data |
+| Automated tests | 43, all on made-up data |
 
 ## Install and run
 

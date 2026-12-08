@@ -27,6 +27,7 @@ from . import autoai
 from . import ledger
 from . import pictures
 from . import profile
+from . import tunnel
 from collections import Counter
 
 from .classify import GROUPS
@@ -81,7 +82,8 @@ class App:
         self.catchup = None  # {"id", "cursor"} while one chat is being caught up
         self.pics = {"on": False, "message": ""}  # downloading customer pictures (resumable: what is missing is in the db)
         self.reading = {"running": False, "message": ""}  # OCR of downloaded pictures
-        self.ai_auto = {"running": False, "message": ""}  # the daily Gemini check of chats with something new
+        self.ai_auto = {"running": False, "message": ""}  # the AI check of chats with something new
+        self.tunnel = None  # the Cloudflare link (tunnel.Tunnel), set by serve()
         from concurrent.futures import ThreadPoolExecutor
         self.pics_pool = ThreadPoolExecutor(max_workers=3)  # saves one page's pictures while the next page is asked for
         self.pics_inflight: set[str] = set()
@@ -236,7 +238,13 @@ def live_loop(app: App) -> None:
                 print(f"  [live] {e}", flush=True)
 
 
-AI_EVERY = 24 * 3600  # the AI looks at new chats once a day (and when the shop presses the button)
+AI_EVERY_MIN = 24 * 60  # default: the AI looks at new chats once a day; the shop can change it (kv "ai_every_minutes")
+AI_EVERY_LEAST = 15  # minutes: no shorter, so free quotas last
+
+
+def ai_every(db) -> int:
+    v = kv(db, "ai_every_minutes")
+    return max(AI_EVERY_LEAST, int(v)) if v.isdigit() else AI_EVERY_MIN
 
 
 def run_ai_auto(app: App) -> None:
@@ -256,16 +264,17 @@ def run_ai_auto(app: App) -> None:
 
 
 def ai_auto_loop(app: App) -> None:
-    """Once a day while the program runs and at least one AI provider is set. Nothing new = no request at all."""
+    """Every ai_every() minutes while the program runs and at least one AI provider is set. Nothing new = no request at all."""
     while True:
-        time.sleep(600)
+        time.sleep(60)
         if app.ai_auto["running"]:
             continue
         with app.db() as db:
             if not any(autoai.ready(p) for p in autoai.providers(db)):
                 continue
             last = json.loads(kv(db, "ai_auto_last") or "{}").get("at", "")
-        if last and (datetime.now(timezone.utc) - datetime.fromisoformat(last)).total_seconds() < AI_EVERY:
+            every = ai_every(db) * 60
+        if last and (datetime.now(timezone.utc) - datetime.fromisoformat(last)).total_seconds() < every:
             continue
         app.ai_auto.update(running=True, message="AI กำลังตรวจแชทใหม่…")
         run_ai_auto(app)
@@ -573,8 +582,12 @@ def make_handler(app: App):
                     return self.send(200, app.conn | {"connected": bool(app.ig), "user": app.ig_user, "seconds": int(time.time() - app.conn["started"]) if app.conn["started"] else 0})
                 if url.path == "/api/ai/auto":  # the daily AI check: providers (no keys), chats waiting, last run
                     ps = autoai.providers(db)
-                    return self.send(200, app.ai_auto | {"providers": [autoai.public(p) for p in ps], "ready": sum(map(autoai.ready, ps)),
+                    return self.send(200, app.ai_auto | {"providers": [autoai.public(p) for p in ps], "ready": sum(map(autoai.ready, ps)), "every": ai_every(db),
                                                          "due": len(autoai.due(db)), "last": json.loads(kv(db, "ai_auto_last") or "{}")})
+                if url.path == "/api/online":  # the Cloudflare link: running?, address, start it with the program?
+                    t = app.tunnel or tunnel.Tunnel(0)
+                    return self.send(200, t.state | {"auto": kv(db, "online_auto") == "1", "installed": bool(tunnel.binary()),
+                                                     "pin_ok": len(app.pin) >= tunnel.MIN_PIN, "min_pin": tunnel.MIN_PIN})
                 if url.path == "/api/pics":  # picture download and slip reading, and the shop's receivers
                     return self.send(200, {"progress": pictures.progress(db), "pics": app.pics, "reading": app.reading,
                                            "receivers": pictures.receivers(db)})
@@ -696,6 +709,22 @@ def make_handler(app: App):
                 if path == "/api/profile":  # what kind of shop: changes the AI's instructions and a few stage names
                     with app.db() as db:
                         return self.send(200, profile.save(db, str(d.get("type", "")), str(d.get("about", ""))))
+                if path == "/api/online":  # {on}: open or close the Cloudflare link; {auto}: open it whenever the program starts
+                    if not app.tunnel:
+                        raise ValueError("เปิดออนไลน์ได้เฉพาะตอนรันด้วยคำสั่ง web")
+                    if "auto" in d:
+                        with app.db() as db:
+                            kv(db, "online_auto", "1" if d["auto"] else "0")
+                    if "on" in d:
+                        (app.tunnel.start(app.pin) if d["on"] else app.tunnel.stop())
+                    return self.send(200, app.tunnel.state)
+                if path == "/api/ai/every":  # how often the AI check runs, in minutes
+                    m = int(d.get("minutes") or 0)
+                    if m < AI_EVERY_LEAST:
+                        raise ValueError(f"ตั้งได้ไม่ต่ำกว่า {AI_EVERY_LEAST} นาที")
+                    with app.db() as db:
+                        kv(db, "ai_every_minutes", str(m))
+                    return self.send(200, {"every": m})
                 if path == "/api/ai/providers":  # the shop's AI providers in order: on/off, model, address, key (kept on this computer)
                     with app.db() as db:
                         return self.send(200, {"providers": [autoai.public(p) for p in autoai.save_providers(db, list(d.get("providers") or []))]})
@@ -823,6 +852,9 @@ def serve(db_path: str, models_path: str, port: int, local_only: bool = False) -
     if backup:
         print(f"  ปรับฐานข้อมูลเป็นรุ่นใหม่แล้ว สำรองไฟล์เดิมไว้ที่ {backup}")
     app = App(db_path, models_path, pin)
+    app.tunnel = tunnel.Tunnel(port)
+    import atexit
+    atexit.register(app.tunnel.stop)  # the link closes with the program
     progress = IgProgress(app)
     for name in ("instagrapi", "private_request"):  # URLs and status codes only, never request bodies
         logging.getLogger(name).setLevel(logging.INFO)
@@ -845,6 +877,14 @@ def serve(db_path: str, models_path: str, port: int, local_only: bool = False) -
         except ImportError:
             pass
     print(f"  PIN: {pin}   (ตั้งเองได้ด้วยตัวแปร SHOPCRM_PIN)\n  กด Ctrl+C เพื่อปิด\n")
+    with closing(store.connect(db_path)) as db:
+        auto = kv(db, "online_auto") == "1"
+    if auto:  # "เปิดออนไลน์อัตโนมัติ": the link opens with the program; the page shows it once Cloudflare answers
+        try:
+            app.tunnel.start(pin)
+            print("  กำลังเปิดลิงก์ออนไลน์ (Cloudflare) ดูลิงก์ได้ในหน้า ข้อมูล", flush=True)
+        except ValueError as e:
+            print(f"  เปิดออนไลน์อัตโนมัติไม่ได้: {e}", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

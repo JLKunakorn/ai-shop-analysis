@@ -286,6 +286,18 @@ label.check input { width:auto; margin-top:4px; }
 
   <section data-page="data" hidden>
     <div class="glass panel">
+      <h2>ออนไลน์ (Cloudflare ฟรี)</h2>
+      <small>เปิดหน้านี้จากที่ไหนก็ได้ ไม่ต้องอยู่ Wi-Fi เดียวกัน: ได้ลิงก์สุ่ม https://….trycloudflare.com ที่เข้ารหัส (HTTPS) ไม่ต้องสมัคร ไม่ต้องเปิดพอร์ตเราเตอร์
+        · ลิงก์เปลี่ยนทุกครั้งที่เปิดใหม่ · ยังต้องใส่ PIN เหมือนเดิม (ต้องยาวอย่างน้อย 8 ตัว) · อย่าส่งลิงก์ให้คนอื่น</small>
+      <div class="flex">
+        <button class="primary" id="onlineBtn">เปิดออนไลน์</button>
+        <label class="check" style="align-items:center"><input type="checkbox" id="onlineAuto" />เปิดออนไลน์อัตโนมัติทุกครั้งที่เปิดโปรแกรม</label>
+      </div>
+      <div class="flex" id="onlineLinkRow" hidden><input id="onlineLink" readonly style="flex:1" /><button type="button" id="onlineCopy">คัดลอก</button></div>
+      <p class="note" id="onlineMsg" hidden></p>
+    </div>
+
+    <div class="glass panel">
       <h2>ประเภทร้าน</h2>
       <small>บอกโปรแกรมว่าร้านขายอะไร AI จะใช้จัดหมวดลูกค้าให้ตรงกับธุรกิจ (และเปลี่ยนชื่อหมวดบางอัน เช่น ร้านเติมเกมไม่มี "กำลังส่ง")</small>
       <div class="flex">
@@ -302,6 +314,8 @@ label.check input { width:auto; margin-top:4px; }
         · ลองทีละเจ้าตามลำดับ เจ้าไหนโควตาหมดหรือใช้ไม่ได้ จะไปเจ้าถัดไปเอง · ไม่ทับหมวดที่ร้านตั้งเอง · ส่งข้อความหาลูกค้าไม่ได้
         · ไม่ส่งชื่อลูกค้า และตัดเบอร์โทร ที่อยู่ เลขบัญชีออกก่อนส่งทุกเจ้า · คีย์เก็บในเครื่องนี้เท่านั้น</small>
       <div class="flex"><button class="primary" id="aiRunBtn">ให้ AI ตรวจตอนนี้</button><span id="aiAutoInfo"></span></div>
+      <div class="flex"><label>ตรวจอัตโนมัติทุก (นาที)<input id="aiEvery" inputmode="numeric" style="width:110px" /></label>
+        <button type="button" id="aiEverySave" style="align-self:flex-end">บันทึกรอบตรวจ</button><small style="align-self:flex-end">1440 = วันละครั้ง · ต่ำสุด 15 นาที</small></div>
       <p class="note" id="aiAutoMsg" hidden></p>
       <b style="margin-top:6px">ฟรี (ใช้ก่อน)</b>
       <div class="list" id="aiFree"></div>
@@ -1063,6 +1077,27 @@ async function loadPics() { try { const s = await api('/api/pics'); renderPics(s
 const picsCall = async (on) => { try { await post('/api/pics', { on }); loadPics() } catch (err) { note('picsMsg', err.message) } }
 $('picsBtn').onclick = () => picsCall(true)
 $('picsStop').onclick = () => picsCall(false)
+// ---- online: a Cloudflare quick tunnel (random https address), optionally opened with the program ----
+async function loadOnline() {
+  try {
+    const o = await api('/api/online')
+    $('onlineBtn').textContent = o.running ? 'ปิดออนไลน์' : 'เปิดออนไลน์'
+    $('onlineBtn').disabled = !o.running && (!o.installed || !o.pin_ok)
+    if (document.activeElement !== $('onlineAuto')) $('onlineAuto').checked = o.auto
+    $('onlineLinkRow').hidden = !o.url
+    $('onlineLink').value = o.url || ''
+    note('onlineMsg', !o.installed ? 'ยังไม่ได้ติดตั้ง cloudflared: Windows ใช้คำสั่ง winget install --id Cloudflare.cloudflared แล้วเปิดโปรแกรมใหม่'
+      : !o.pin_ok ? `ต้องตั้ง PIN ยาวอย่างน้อย ${o.min_pin} ตัวก่อน (ตั้งด้วย SHOPCRM_PIN แล้วเปิดโปรแกรมใหม่)` : o.message)
+    if (o.running && !o.url) setTimeout(loadOnline, 2000)
+  } catch (err) { note('onlineMsg', err.message) }
+}
+$('onlineBtn').onclick = async () => {
+  try { await post('/api/online', { on: $('onlineBtn').textContent === 'เปิดออนไลน์' }); loadOnline() } catch (err) { note('onlineMsg', err.message) }
+}
+$('onlineAuto').onchange = async () => { try { await post('/api/online', { auto: $('onlineAuto').checked }); loadOnline() } catch (err) { note('onlineMsg', err.message) } }
+$('onlineCopy').onclick = async () => { try { await navigator.clipboard.writeText($('onlineLink').value); note('onlineMsg', 'คัดลอกลิงก์แล้ว') } catch { $('onlineLink').select() } }
+document.querySelector('[data-tab="data"]').addEventListener('click', loadOnline)
+
 // ---- what kind of shop: the AI's instructions and a few stage names follow it ----
 function renderShop() {
   const sel = $('shopType')
@@ -1125,12 +1160,16 @@ async function loadAiAuto(keepRows) {
     const a = await api('/api/ai/auto')
     if (!keepRows || !aiRows.length) { aiRows = a.providers.map(aiRow); aiRender() }
     $('aiRunBtn').disabled = !a.ready || a.running
+    if (document.activeElement !== $('aiEvery')) $('aiEvery').value = a.every
     const by = a.last && a.last.by ? Object.entries(a.last.by).map(([k, n]) => `${k} ${n}`).join(', ') : ''
     const last = a.last && a.last.at ? `รอบล่าสุด ${new Date(a.last.at).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' })}: ตรวจ ${a.last.done} แชท${by ? ` (${by})` : ''}` + (a.last.errors ? ` · ตรวจไม่ได้ ${a.last.errors}` : '') : 'ยังไม่เคยตรวจ'
     $('aiAutoInfo').textContent = ` พร้อมใช้ ${a.ready} เจ้า · รอตรวจ ${a.due} แชท · ${last}`
     note('aiAutoMsg', a.message || (a.last && a.last.last_error) || (a.ready ? '' : 'ยังไม่มีเจ้าที่พร้อมใช้: ใส่คีย์ ติ๊กเปิดใช้ แล้วกดบันทึก'))
     if (a.running) setTimeout(() => loadAiAuto(true), 4000)
   } catch (err) { note('aiAutoMsg', err.message) }
+}
+$('aiEverySave').onclick = async () => {
+  try { const r = await post('/api/ai/every', { minutes: $('aiEvery').value.trim() }); note('aiAutoMsg', `ตั้งให้ตรวจทุก ${r.every} นาทีแล้ว`) } catch (err) { note('aiAutoMsg', err.message) }
 }
 $('aiRunBtn').onclick = async () => { try { await post('/api/ai/auto', {}); loadAiAuto(true) } catch (err) { note('aiAutoMsg', err.message) } }
 document.querySelector('[data-tab="data"]').addEventListener('click', () => loadAiAuto(true))

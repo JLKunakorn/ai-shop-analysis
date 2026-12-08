@@ -150,6 +150,8 @@ def instructions(labels: dict, shop: dict | None = None) -> str:
 
 # ---- calling one provider ----
 def _post(url: str, headers: dict, body: dict, timeout: int = 120) -> dict:
+    # Providers behind Cloudflare (Groq, OpenRouter) refuse Python's default User-Agent with "error code: 1010"
+    headers = {"User-Agent": "ApiAIShopAnalysis/1.0 (+https://github.com/JLKunakorn/ai-shop-analysis)", "Accept": "application/json"} | headers
     req = urllib.request.Request(url, data=json.dumps(body, ensure_ascii=False).encode(), headers=headers, method="POST")
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
