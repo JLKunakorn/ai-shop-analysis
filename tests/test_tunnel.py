@@ -42,6 +42,22 @@ class Tunnel(unittest.TestCase):
         self.assertEqual(t.state["url"], "https://quiet-river-bold-moon.trycloudflare.com")
 
 
+class Console(unittest.TestCase):
+    def test_prints_the_link_when_ready(self):
+        app = mock.Mock()
+        app.tunnel = tunnel.Tunnel(8765)
+        app.tunnel.state.update(running=True, url="https://quiet-river-bold-moon.trycloudflare.com")
+        out = io.StringIO()
+        with mock.patch("sys.stdout", out), mock.patch.object(web.time, "sleep"):
+            web.print_online(app, wait=3)
+        self.assertIn("https://quiet-river-bold-moon.trycloudflare.com", out.getvalue())
+        app.tunnel.state.update(running=False, url="", message="เปิดลิงก์ไม่สำเร็จ")
+        out = io.StringIO()
+        with mock.patch("sys.stdout", out), mock.patch.object(web.time, "sleep"):
+            web.print_online(app, wait=3)
+        self.assertIn("เปิดลิงก์ไม่สำเร็จ", out.getvalue())
+
+
 class Interval(unittest.TestCase):
     def test_ai_every(self):
         with closing(store.connect(":memory:")) as db:

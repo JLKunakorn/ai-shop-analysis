@@ -96,6 +96,11 @@ $env:SHOPCRM_PIN='choose-a-pin'; .\.venv\Scripts\python.exe -m shopcrm --db demo
 
 Open `http://localhost:8765` (phones on the same Wi-Fi use the address the program prints).
 
+**Windows, no typing:** double-click a launcher in the program folder and type the PIN (it is not stored in the file).
+- `OpenLocal.bat`: this computer and phones on the same Wi-Fi; opens the browser for you
+- `OpenOnline.bat`: opens the Cloudflare link right away; the link and a QR code appear in the window (PIN of 8+ characters)
+- Keep the window open while you use it; closing it stops the program and the online link
+
 Other commands: `report`, `csv`, `pics status|read`, and `ai prompt|list|read|set` for an AI agent on the command line.
 
 ```powershell

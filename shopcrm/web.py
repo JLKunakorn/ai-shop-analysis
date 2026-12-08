@@ -846,6 +846,25 @@ def make_handler(app: App):
     return Handler
 
 
+def print_online(app: App, wait: int = 60) -> None:
+    """Shows the Cloudflare link in the console once it is ready, with a QR code to open it on a phone."""
+    for _ in range(wait):
+        time.sleep(1)
+        url = app.tunnel.state["url"]
+        if url:
+            print(f"\n  ออนไลน์แล้ว เปิดได้จากทุกที่: {url}\n  (ลิงก์เปลี่ยนทุกครั้งที่เปิดโปรแกรม อย่าส่งให้คนอื่น)", flush=True)
+            try:
+                import segno
+                segno.make(url).terminal(compact=True)
+            except ImportError:
+                pass
+            return
+        if not app.tunnel.state["running"]:
+            print(f"  เปิดออนไลน์ไม่ได้: {app.tunnel.state['message']}", flush=True)
+            return
+    print("  Cloudflare ยังไม่ตอบ ดูลิงก์ได้ในหน้า ข้อมูล", flush=True)
+
+
 def serve(db_path: str, models_path: str, port: int, local_only: bool = False) -> None:
     pin = os.environ.get("SHOPCRM_PIN") or f"{secrets.randbelow(10**6):06d}"
     backup = store.migrate(db_path)
@@ -878,13 +897,14 @@ def serve(db_path: str, models_path: str, port: int, local_only: bool = False) -
             pass
     print(f"  PIN: {pin}   (ตั้งเองได้ด้วยตัวแปร SHOPCRM_PIN)\n  กด Ctrl+C เพื่อปิด\n")
     with closing(store.connect(db_path)) as db:
-        auto = kv(db, "online_auto") == "1"
+        auto = kv(db, "online_auto") == "1" or os.environ.get("SHOPCRM_ONLINE") == "1"  # OpenOnline.bat sets SHOPCRM_ONLINE
     if auto:  # "เปิดออนไลน์อัตโนมัติ": the link opens with the program; the page shows it once Cloudflare answers
         try:
             app.tunnel.start(pin)
-            print("  กำลังเปิดลิงก์ออนไลน์ (Cloudflare) ดูลิงก์ได้ในหน้า ข้อมูล", flush=True)
+            print("  กำลังเปิดลิงก์ออนไลน์ (Cloudflare)…", flush=True)
+            threading.Thread(target=print_online, args=(app,), daemon=True).start()
         except ValueError as e:
-            print(f"  เปิดออนไลน์อัตโนมัติไม่ได้: {e}", flush=True)
+            print(f"  เปิดออนไลน์ไม่ได้: {e}", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
