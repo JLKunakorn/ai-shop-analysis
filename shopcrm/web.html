@@ -298,6 +298,18 @@ label.check input { width:auto; margin-top:4px; }
     </div>
 
     <div class="glass panel">
+      <h2>ดึงแชทใหม่ตอนไม่ได้เปิดหน้าเว็บ</h2>
+      <small>ปกติโปรแกรมดึงแชทใหม่ทุก 15 วินาทีเฉพาะตอนมีคนเปิดหน้าเว็บอยู่ ถ้าเปิดตัวนี้ จะดึงต่อเป็นระยะแม้ไม่มีใครเปิดหน้าเว็บ
+        AI กับสลิปจะได้ข้อมูลใหม่ตลอด (ช้ากว่าตอนเปิดหน้าเว็บ เพื่อไม่ให้ขอ IG ถี่เกินไป)</small>
+      <div class="flex">
+        <label class="check" style="align-items:center"><input type="checkbox" id="bgOn" />ดึงต่อตอนไม่ได้เปิดหน้าเว็บ</label>
+        <label>ทุก (นาที)<input id="bgMin" inputmode="numeric" style="width:90px" /></label>
+        <button type="button" id="bgSave" style="align-self:flex-end">บันทึก</button>
+      </div>
+      <p class="note" id="bgMsg" hidden></p>
+    </div>
+
+    <div class="glass panel">
       <h2>ประเภทร้าน</h2>
       <small>บอกโปรแกรมว่าร้านขายอะไร AI จะใช้จัดหมวดลูกค้าให้ตรงกับธุรกิจ (และเปลี่ยนชื่อหมวดบางอัน เช่น ร้านเติมเกมไม่มี "กำลังส่ง")</small>
       <div class="flex">
@@ -310,7 +322,7 @@ label.check input { width:auto; margin-top:4px; }
 
     <div class="glass panel">
       <h2>AI ตรวจแชทอัตโนมัติ</h2>
-      <small>วันละครั้งตอนเปิดโปรแกรมไว้ AI อ่านเฉพาะแชทที่ลูกค้าพิมพ์มาใหม่ แล้วจัดหมวด + เขียนลักษณะลูกค้า ไม่มีแชทใหม่ = ไม่ใช้โควตา
+      <small>ตรวจตามรอบที่ตั้งด้านล่าง (ค่าเริ่มต้นวันละครั้ง) ตอนเปิดโปรแกรมไว้ AI อ่านเฉพาะแชทที่ลูกค้าพิมพ์มาใหม่ แล้วจัดหมวด + เขียนลักษณะลูกค้า ไม่มีแชทใหม่ = ไม่ใช้โควตา
         · ลองทีละเจ้าตามลำดับ เจ้าไหนโควตาหมดหรือใช้ไม่ได้ จะไปเจ้าถัดไปเอง · ไม่ทับหมวดที่ร้านตั้งเอง · ส่งข้อความหาลูกค้าไม่ได้
         · ไม่ส่งชื่อลูกค้า และตัดเบอร์โทร ที่อยู่ เลขบัญชีออกก่อนส่งทุกเจ้า · คีย์เก็บในเครื่องนี้เท่านั้น</small>
       <div class="flex"><button class="primary" id="aiRunBtn">ให้ AI ตรวจตอนนี้</button><span id="aiAutoInfo"></span></div>
@@ -1097,6 +1109,18 @@ $('onlineBtn').onclick = async () => {
 $('onlineAuto').onchange = async () => { try { await post('/api/online', { auto: $('onlineAuto').checked }); loadOnline() } catch (err) { note('onlineMsg', err.message) } }
 $('onlineCopy').onclick = async () => { try { await navigator.clipboard.writeText($('onlineLink').value); note('onlineMsg', 'คัดลอกลิงก์แล้ว') } catch { $('onlineLink').select() } }
 document.querySelector('[data-tab="data"]').addEventListener('click', loadOnline)
+
+// ---- keep fetching new chats with no page open ----
+async function loadBg() {
+  try { const b = await api('/api/bgfetch'); $('bgOn').checked = b.on; $('bgMin').value = b.minutes } catch (err) { note('bgMsg', err.message) }
+}
+$('bgSave').onclick = async () => {
+  try {
+    const b = await post('/api/bgfetch', { on: $('bgOn').checked, minutes: $('bgMin').value.trim() })
+    note('bgMsg', b.on ? `เปิดแล้ว: ดึงแชทใหม่ทุก ${b.minutes} นาที แม้ไม่ได้เปิดหน้าเว็บ (ต้องเชื่อม IG และเปิดโปรแกรมไว้)` : 'ปิดแล้ว: ดึงแชทเฉพาะตอนเปิดหน้าเว็บ')
+  } catch (err) { note('bgMsg', err.message) }
+}
+document.querySelector('[data-tab="data"]').addEventListener('click', loadBg)
 
 // ---- what kind of shop: the AI's instructions and a few stage names follow it ----
 function renderShop() {

@@ -67,6 +67,13 @@ class Interval(unittest.TestCase):
             web.kv(db, "ai_every_minutes", "1")
             self.assertEqual(web.ai_every(db), web.AI_EVERY_LEAST)  # never below the floor
 
+    def test_fetching_with_no_page_open_is_off_until_turned_on(self):
+        with closing(store.connect(":memory:")) as db:
+            self.assertEqual(web.bg_fetch(db), (False, web.BG_EVERY_MIN))
+            web.kv(db, "bg_fetch", "1")
+            web.kv(db, "bg_fetch_minutes", "1")
+            self.assertEqual(web.bg_fetch(db), (True, web.BG_EVERY_LEAST))  # never more often than the floor
+
 
 if __name__ == "__main__":
     unittest.main()

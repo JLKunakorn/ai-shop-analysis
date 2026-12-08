@@ -227,15 +227,33 @@ def save_new(db, customers: list[dict], messages: list[dict], whole_page: int = 
     return new
 
 
+BG_EVERY_MIN, BG_EVERY_LEAST = 5, 2  # minutes between inbox checks when no page is open (if the shop turned it on)
+
+
+def bg_fetch(db) -> tuple[bool, int]:
+    """(on, minutes): keep fetching new chats while no page is open, so the AI check and slips stay current."""
+    m = kv(db, "bg_fetch_minutes")
+    return kv(db, "bg_fetch") == "1", max(BG_EVERY_LEAST, int(m)) if m.isdigit() else BG_EVERY_MIN
+
+
 def live_loop(app: App) -> None:
-    """Checks the inbox every LIVE_EVERY seconds (with jitter), only while connected and someone has the page open."""
+    """Checks the inbox every LIVE_EVERY seconds (with jitter) while connected and someone has the page open;
+    with no page open, every few minutes if the shop turned that on ("ดึงแชทใหม่ตอนไม่ได้เปิดหน้าเว็บ"), else not at all."""
+    last_bg = 0.0
     while True:
         time.sleep(LIVE_EVERY + random.uniform(-2, 3))
-        if app.ig and not app.fetch["running"] and time.time() - app.page_seen < LIVE_IDLE:
-            try:
-                check_inbox(app)
-            except Exception as e:  # keep the loop alive; IG errors show on the page via the connection state
-                print(f"  [live] {e}", flush=True)
+        if not app.ig or app.fetch["running"]:
+            continue
+        if time.time() - app.page_seen >= LIVE_IDLE:
+            with app.db() as db:
+                on, minutes = bg_fetch(db)
+            if not on or time.time() - last_bg < minutes * 60 + random.uniform(0, 30):
+                continue
+            last_bg = time.time()
+        try:
+            check_inbox(app)
+        except Exception as e:  # keep the loop alive; IG errors show on the page via the connection state
+            print(f"  [live] {e}", flush=True)
 
 
 AI_EVERY_MIN = 24 * 60  # default: the AI looks at new chats once a day; the shop can change it (kv "ai_every_minutes")
@@ -584,6 +602,9 @@ def make_handler(app: App):
                     ps = autoai.providers(db)
                     return self.send(200, app.ai_auto | {"providers": [autoai.public(p) for p in ps], "ready": sum(map(autoai.ready, ps)), "every": ai_every(db),
                                                          "due": len(autoai.due(db)), "last": json.loads(kv(db, "ai_auto_last") or "{}")})
+                if url.path == "/api/bgfetch":  # keep fetching new chats with no page open: on?, every how many minutes
+                    on, minutes = bg_fetch(db)
+                    return self.send(200, {"on": on, "minutes": minutes, "least": BG_EVERY_LEAST})
                 if url.path == "/api/online":  # the Cloudflare link: running?, address, start it with the program?
                     t = app.tunnel or tunnel.Tunnel(0)
                     return self.send(200, t.state | {"auto": kv(db, "online_auto") == "1", "installed": bool(tunnel.binary()),
@@ -718,6 +739,15 @@ def make_handler(app: App):
                     if "on" in d:
                         (app.tunnel.start(app.pin) if d["on"] else app.tunnel.stop())
                     return self.send(200, app.tunnel.state)
+                if path == "/api/bgfetch":  # {on, minutes}
+                    m = int(d.get("minutes") or BG_EVERY_MIN)
+                    if m < BG_EVERY_LEAST:
+                        raise ValueError(f"ตั้งได้ไม่ต่ำกว่า {BG_EVERY_LEAST} นาที เพื่อไม่ให้ขอ IG ถี่เกินไป")
+                    with app.db() as db:
+                        kv(db, "bg_fetch", "1" if d.get("on") else "0")
+                        kv(db, "bg_fetch_minutes", str(m))
+                        on, minutes = bg_fetch(db)
+                    return self.send(200, {"on": on, "minutes": minutes})
                 if path == "/api/ai/every":  # how often the AI check runs, in minutes
                     m = int(d.get("minutes") or 0)
                     if m < AI_EVERY_LEAST:

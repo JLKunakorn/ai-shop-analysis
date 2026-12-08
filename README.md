@@ -27,11 +27,51 @@ flowchart LR
   AI[Daily AI check of new chats<br/>chain of providers] --> CLS
 ```
 
+## Screenshots
+
+> Every image uses a **made-up demo shop** (customer names, slips and account numbers are all invented). Build it yourself with `python tools/make_demo.py demo-shop`.
+
+**1. Chat list:** filter by group or by who received the money (💰). Each chat shows its stage, receiver, slip count, balance owed and the AI's short note; chats the AI is unsure about get a yellow "check this" badge.
+
+![Chat list](docs/screenshots/01-chats.png)
+
+**2. A chat and the customer panel:** slips in the chat are tagged with the amount and receiver OCR read. On the right: tick one or more stages, and the installment card read from the shop's messages (owed, paid, period, days overdue).
+
+![Chat and customer panel](docs/screenshots/02-chat-and-customer-info.png)
+
+**3. Money:** the year's transfers from slips, by receiver, by month or by customer stage.
+
+![Money by receiver](docs/screenshots/03-money-by-receiver.png)
+
+**4. Slips as cards:** a folder per receiver, plus "to check" and "duplicate / not counted"; "แก้" picks the receiver or fixes the amount. Below: the words that match each receiver.
+
+![Slip cards](docs/screenshots/04-slip-cards.png)
+
+**5. Settings:** online link (Cloudflare), fetching chats with no page open, shop type, and the AI check.
+
+![Settings](docs/screenshots/05-settings-online-and-ai.png)
+
+**6. AI providers:** free ones first, the next one takes over when one runs out; set the interval, reorder, and test each. The page only ever sees a key's last 4 characters.
+
+![AI providers](docs/screenshots/06-ai-providers.png)
+
+**7. On a phone:** the same page, laid out for a small screen.
+
+<img src="docs/screenshots/07-phone.png" alt="On a phone" width="320">
+
+## How it works, briefly
+
+1. **Chats in:** new IG messages are fetched every 15 seconds while the page is open (or every few minutes with no page open, if turned on) and stored in local SQLite.
+2. **Pictures read:** pictures customers send are downloaded and read with Tesseract; slips give the amount, date, receiver name and transaction reference.
+3. **Checked and matched:** the receiver is matched to the shop's people (name, account tail or wallet), duplicates are caught by reference, and installment balances are updated from the shop's cards.
+4. **Sorted:** on its schedule, the AI reads only chats with something new (personal data removed first) and picks a stage and a short note; when unsure, a person checks.
+5. **Summed up:** the page shows who to follow up, money in, and slips to check. The shop can correct anything, and its corrections are never overwritten.
+
 ## Features by area
 
 ### 1. Chat ingestion (today: Instagram)
 - Import Instagram's "Download your information" export (safe, no login), or fetch live with instagrapi (unofficial, see caveats)
-- New messages arrive while the page is open; older history is crawled page by page and stops on any IG warning
+- New messages arrive while the page is open (optionally also with no page open); older history is crawled page by page and stops on any IG warning
 - Everything lives in SQLite on the shop's computer; a list of hundreds of chats opens in a fraction of a second
 
 ### 2. Customer stages
@@ -81,7 +121,7 @@ flowchart LR
 | Slips found | ~650, amount read on every one, reference on ~97% |
 | Receiver matched automatically | over 99% of counted slips; the few left are mostly pictures IG no longer serves |
 | Installment plans read | 63 (4 card shapes) |
-| Automated tests | 43, all on made-up data |
+| Automated tests | 46, all on made-up data |
 
 ## Install and run
 
